@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crowd – Crowdfunding App</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.31.0/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #F5F4F0;
+    --bg2: #EDECEA;
+    --card: #FFFFFF;
+    --border: #E0DED8;
+    --border2: #CCCAC4;
+    --text: #1A1917;
+    --text2: #6B6965;
+    --text3: #9E9C98;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-mid: #CECBF6;
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  body { background: #1A1917; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+
+  /* ── Phone shell ── */
+  .phone {
+    width: 390px;
+    height: min(844px, calc(100vh - 32px));
+    background: var(--bg);
+    border-radius: 40px;
+    border: 8px solid #2C2C2A;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    display: flex;
+    flex-direction: column;
+  }
+  .notch {
+    background: var(--card);
+    padding: 10px 20px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .notch-time { font-size: 13px; font-weight: 600; color: var(--text); }
+  .notch-icons { display: flex; gap: 6px; align-items: center; color: var(--text); }
+
+  /* ── Screens ── */
+  .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+  .screen.active { display: flex; }
+  .scroll-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ── Topbar ── */
+  .topbar {
+    background: var(--card);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .topbar h2 { font-size: 17px; font-weight: 600; flex: 1; color: var(--text); }
+  .back-btn {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; color: var(--text2);
+  }
+  .back-btn:hover { background: var(--border); }
+  .icon-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text2); border-radius: 8px; }
+  .icon-btn:hover { background: var(--bg2); }
+
+  /* ── Three-dot button ── */
+  .dots-btn {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .dots-btn:hover { background: var(--border); }
+  .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text); }
+  .dropdown-wrap { position: relative; }
+  .dropdown {
+    position: absolute; top: 42px; right: 0;
+    background: var(--card);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    min-width: 180px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    z-index: 100;
+    display: none;
+    overflow: hidden;
+  }
+  .dropdown.open { display: block; }
+  .dd-item {
+    padding: 13px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+  }
+  .dd-item:last-child { border-bottom: none; }
+  .dd-item:hover { background: var(--bg2); }
+
+  /* ── Filter chips ── */
+  .filter-row {
+    display: flex; gap: 8px; padding: 10px 14px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; flex-shrink: 0;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .chip {
+    font-size: 12px; padding: 5px 13px;
+    border-radius: 20px; cursor: pointer; white-space: nowrap;
+    border: 1px solid var(--border); color: var(--text2);
+  }
+  .chip.sel { background: var(--purple-light); color: var(--purple); border-color: var(--purple-mid); font-weight: 500; }
+  .chip:hover:not(.sel) { background: var(--bg2); }
+
+  /* ── Campaign cards ── */
+  .camp-card {
+    background: var(--card);
+    margin: 0 14px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .card-banner { height: 88px; display: flex; align-items: center; justify-content: center; font-size: 38px; }
+  .card-body { padding: 12px 14px 14px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .card-cat { font-size: 11px; color: var(--text2); margin-bottom: 10px; }
+  .prog-wrap { height: 6px; background: var(--bg2); border-radius: 99px; overflow: hidden; margin-bottom: 7px; }
+  .prog-bar { height: 6px; border-radius: 99px; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .card-actions { display: flex; gap: 8px; }
+  .act-btn {
+    flex: 1; padding: 9px 0; border-radius: 9px;
+    border: 1px solid var(--border);
+    background: transparent; font-size: 13px; color: var(--text2);
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .act-btn:hover { background: var(--bg2); }
+  .act-btn.primary { background: var(--purple); color: #fff; border-color: var(--purple); }
+  .act-btn.primary:hover { background: #423BAA; }
+
+  /* ── Badges ── */
+  .badge { font-size: 10px; padding: 3px 9px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .b-active { background: #EAF3DE; color: #3B6D11; }
+  .b-end { background: #FAEEDA; color: #854F0B; }
+  .b-new { background: #E6F1FB; color: #185FA5; }
+  .b-draft { background: var(--bg2); color: var(--text2); }
+
+  /* ── Login ── */
+  .role-row { display: flex; gap: 8px; width: 100%; margin-bottom: 22px; }
+  .role-btn {
+    flex: 1; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 13px 6px;
+    text-align: center; cursor: pointer; transition: all .15s;
+  }
+  .role-btn:hover { background: var(--bg2); }
+  .role-btn.sel { border: 2px solid var(--purple); background: var(--purple-light); }
+  .role-icon { font-size: 22px; margin-bottom: 5px; }
+  .role-lbl { font-size: 12px; font-weight: 600; color: var(--text); }
+  .role-sub { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .inp-wrap { width: 100%; margin-bottom: 13px; }
+  .inp-lbl { font-size: 11px; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+  .inp {
+    width: 100%; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    font-size: 14px; color: var(--text); background: var(--card);
+    outline: none;
+  }
+  .inp:focus { border-color: var(--purple); }
+  .login-btn {
+    width: 100%; padding: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--purple); color: #fff;
+    font-size: 15px; font-weight: 600;
+    border: none; cursor: pointer; margin-top: 4px;
+  }
+  .login-btn:hover { background: #423BAA; }
+  .or-row { display: flex; align-items: center; gap: 10px; margin: 16px 0; }
+  .or-line { flex: 1; height: 1px; background: var(--border); }
+  .social-row { display: flex; gap: 8px; width: 100%; }
+  .social-btn {
+    flex: 1; padding: 11px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: transparent;
+    font-size: 13px; color: var(--text2); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .social-btn:hover { background: var(--bg2); }
+
+  /* ── Profile ── */
+  .avatar { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; flex-shrink: 0; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; padding: 12px 14px; }
+  .stat { background: var(--card); border-radius: var(--radius-sm); padding: 11px 8px; text-align: center; border: 1px solid var(--border); }
+  .stat-val { font-size: 18px; font-weight: 600; color: var(--text); }
+  .stat-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .tab-bar { display: flex; background: var(--card); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .tab { flex: 1; font-size: 12px; padding: 11px 4px; text-align: center; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--purple); border-bottom-color: var(--purple); font-weight: 600; }
+  .tab-count { font-size: 11px; color: var(--text3); margin-left: 3px; }
+  .scamp-card {
+    background: var(--card); margin: 0 14px 10px;
+    border-radius: var(--radius); border: 1px solid var(--border);
+    padding: 13px; cursor: pointer;
+  }
+  .scamp-card:hover { background: var(--bg2); }
+  .thumb { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .reward-tag { font-size: 10px; background: var(--purple-light); color: var(--purple); padding: 3px 9px; border-radius: 20px; display: inline-block; margin-top: 8px; }
+
+  /* ── Payment History ── */
+  .pay-entry { background: var(--card); border-bottom: 1px solid var(--border); padding: 13px 16px; display: flex; align-items: center; gap: 12px; }
+  .pay-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .pay-st { font-size: 10px; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-top: 3px; font-weight: 500; }
+  .s-paid { background: #EAF3DE; color: #3B6D11; }
+  .s-pending { background: #FAEEDA; color: #854F0B; }
+  .s-failed { background: #FCEBEB; color: #A32D2D; }
+  .sticky-bottom { background: var(--card); border-top: 1px solid var(--border); padding: 14px 16px 20px; flex-shrink: 0; }
+  .pbtn { width: 100%; padding: 14px; border-radius: var(--radius-sm); background: var(--purple); color: #fff; font-size: 15px; font-weight: 600; border: none; cursor: pointer; }
+  .pbtn:hover { background: #423BAA; }
+
+  /* ── Payment sheet ── */
+  .meth { flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; font-size: 12px; color: var(--text2); }
+  .meth:hover { background: var(--bg2); }
+  .meth.sel { border: 2px solid var(--purple); color: var(--purple); background: var(--purple-light); }
+  .finp { width: 100%; border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; font-size: 14px; color: var(--text); background: var(--card); margin-bottom: 11px; outline: none; }
+  .finp:focus { border-color: var(--purple); }
+
+  /* ── Admin ── */
+  .admin-stat-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; padding: 12px 14px; }
+  .admin-stat { background: var(--card); border-radius: var(--radius-sm); padding: 13px; border: 1px solid var(--border); }
+  .admin-stat-val { font-size: 22px; font-weight: 600; color: var(--text); }
+  .admin-stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .admin-row { background: var(--card); border-bottom: 1px solid var(--border); padding: 13px 16px; display: flex; align-items: center; gap: 12px; }
+  .admin-card { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 14px; display: flex; align-items: center; gap: 11px; cursor: pointer; transition: background .15s; user-select: none; }
+  .admin-card:hover { background: var(--bg2); }
+  .admin-card:active { background: var(--border); }
+  .admin-card-title { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-card-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .dbl-hint { font-size: 9px; color: var(--text3); margin-top: 3px; }
+  /* detail screen */
+  .detail-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-lbl { font-size: 12px; color: var(--text2); }
+  .detail-val { font-size: 12px; font-weight: 600; color: var(--text); text-align: right; max-width: 55%; }
+  .log-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .log-row:last-child { border-bottom: none; }
+  .log-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--purple-mid); flex-shrink: 0; margin-top: 4px; }
+  .log-text { font-size: 12px; color: var(--text2); line-height: 1.4; }
+  .log-time { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .slbl { font-size: 11px; color: var(--text2); padding: 10px 16px 6px; letter-spacing: .05em; font-weight: 600; }
+
+  /* ── Success ── */
+  .s-circle { width: 66px; height: 66px; border-radius: 50%; background: #EAF3DE; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .rcpt { background: var(--bg2); border-radius: var(--radius-sm); padding: 13px 15px; width: 100%; margin-bottom: 22px; }
+  .rrow { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .rrow:last-child { border-bottom: none; }
+  .rlbl { color: var(--text2); }
+  .rval { font-weight: 600; color: var(--text); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: #1A1917; color: #F5F4F0;
+    font-size: 13px; padding: 10px 20px;
+    border-radius: 20px; opacity: 0; transition: opacity .3s;
+    pointer-events: none; z-index: 999; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── Navbar ── */
+  .navbar { background: var(--card); border-top: 1px solid var(--border); display: flex; padding: 10px 0 18px; flex-shrink: 0; }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--text2); cursor: pointer; padding: 4px 0; }
+  .nav-item.active { color: var(--purple); }
+  .nav-item:hover { color: var(--purple); }
+
+  /* spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--purple-mid); border-top-color: var(--purple); animation: spin .8s linear infinite; margin: 0 auto 20px; }
+
+  /* ── Form fields ── */
+  .form-section { padding: 16px 16px 0; }
+  .form-group { margin-bottom: 16px; }
+  .form-lbl { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 5px; letter-spacing: .04em; }
+  .form-inp { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 13px; font-size: 14px; color: var(--text); background: var(--card); outline: none; font-family: inherit; }
+  .form-inp:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(83,74,183,.1); }
+  .form-textarea { resize: vertical; min-height: 88px; line-height: 1.5; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B6965' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
+  .form-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .img-upload { border: 2px dashed var(--border); border-radius: var(--radius-sm); padding: 20px; text-align: center; cursor: pointer; background: var(--bg2); }
+  .img-upload:hover { border-color: var(--purple); background: var(--purple-light); }
+  .img-upload i { font-size: 28px; color: var(--text3); margin-bottom: 6px; display: block; }
+  .img-upload-lbl { font-size: 13px; color: var(--text2); }
+  .img-upload-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .reward-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+  .reward-card { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .reward-tier-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .reward-tier-amt { font-size: 11px; color: var(--purple); font-weight: 600; }
+  .reward-tier-desc { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .add-reward-btn { width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px dashed var(--purple-mid); background: var(--purple-light); color: var(--purple); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .char-count { float: right; font-size: 10px; color: var(--text3); }
+  .form-save-bar { background: var(--card); border-top: 1px solid var(--border); padding: 14px 16px 20px; display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-secondary { flex: 1; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; font-size: 14px; color: var(--text2); cursor: pointer; font-weight: 500; }
+  .btn-secondary:hover { background: var(--bg2); }
+  .btn-primary { flex: 2; padding: 12px; border-radius: var(--radius-sm); background: var(--purple); color: #fff; font-size: 14px; font-weight: 600; border: none; cursor: pointer; }
+  .btn-primary:hover { background: #423BAA; }
+  .btn-danger { padding: 12px; border-radius: var(--radius-sm); border: 1px solid #FCEBEB; background: #FCEBEB; color: #A32D2D; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .btn-danger:hover { background: #F9D9D9; }
+
+  /* ── Analytics ── */
+  .analytics-hero { background: var(--purple); padding: 18px 16px 20px; }
+  .analytics-hero-title { font-size: 14px; font-weight: 600; color: rgba(255,255,255,.75); margin-bottom: 4px; }
+  .analytics-hero-val { font-size: 34px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+  .analytics-hero-sub { font-size: 12px; color: rgba(255,255,255,.65); }
+  .analytics-stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; padding: 12px 14px; }
+  .analytics-stat { background: var(--card); border-radius: var(--radius-sm); padding: 11px 10px; border: 1px solid var(--border); text-align: center; }
+  .analytics-stat-val { font-size: 16px; font-weight: 700; color: var(--text); }
+  .analytics-stat-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .chart-card { background: var(--card); margin: 0 14px 12px; border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; }
+  .chart-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; transition: height .3s; }
+  .bar-lbl { font-size: 9px; color: var(--text2); white-space: nowrap; }
+  .donut-wrap { display: flex; align-items: center; gap: 16px; }
+  .donut-svg { flex-shrink: 0; }
+  .donut-legend { flex: 1; }
+  .legend-row { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-val { margin-left: auto; font-weight: 600; color: var(--text); }
+  .patron-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .patron-row:last-child { border-bottom: none; }
+  .patron-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .patron-amt { font-size: 13px; font-weight: 600; color: var(--text); margin-left: auto; }
+  .patron-date { font-size: 10px; color: var(--text3); }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="notch">
+    <span class="notch-time" id="clock">9:41</span>
+    <div class="notch-icons">
+      <i class="ti ti-wifi" style="font-size:14px;"></i>
+      <i class="ti ti-battery-2" style="font-size:14px;"></i>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: MAIN / DISCOVER
+  ══════════════════════════════ -->
+  <div class="screen active" id="s-main">
+    <div class="topbar">
+      <h2>Discover</h2>
+      <div class="dropdown-wrap">
+        <div class="dots-btn" onclick="toggleMenu()" title="More options">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="dropdown" id="dropdown">
+          <div class="dd-item" onclick="closeMenu();selRole('patron');goScreen('s-login')"><i class="ti ti-user" style="color:var(--purple);font-size:16px;"></i> Patron Login</div>
+          <div class="dd-item" onclick="closeMenu();selRole('campaigner');goScreen('s-login')"><i class="ti ti-speakerphone" style="font-size:16px;"></i> Campaigner Login</div>
+          <div class="dd-item" onclick="closeMenu();selRole('admin');goScreen('s-login')"><i class="ti ti-shield" style="font-size:16px;"></i> Admin Login</div>
+          <div class="dd-item" onclick="closeMenu();goScreen('s-about')"><i class="ti ti-info-circle" style="font-size:16px;"></i> About</div>
+        </div>
+      </div>
+    </div>
+    <!-- Search box on main screen -->
+    <div style="padding:10px 14px 6px;background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0;">
+      <div style="position:relative;">
+        <i class="ti ti-search" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--text3);"></i>
+        <input class="form-inp" type="text" id="main-search" placeholder="Search campaigns, causes, creators…" style="padding-left:38px;" oninput="renderCards(currentCat)">
+      </div>
+    </div>
+    <!-- Category filter chips – horizontally scrollable -->
+    <div class="filter-row" id="filter-row">
+      <div class="chip sel" onclick="filterCat('All',this)">All</div>
+      <div class="chip" onclick="filterCat('Sustainability',this)">🌱 Sustainability</div>
+      <div class="chip" onclick="filterCat('Arts',this)">🎵 Arts</div>
+      <div class="chip" onclick="filterCat('Education',this)">📚 Education</div>
+      <div class="chip" onclick="filterCat('Technology',this)">🤖 Technology</div>
+      <div class="chip" onclick="filterCat('Community',this)">💧 Community</div>
+      <div class="chip" onclick="filterCat('Health',this)">🏥 Health</div>
+      <div class="chip" onclick="filterCat('Animal',this)">🐾 Animal</div>
+      <div class="chip" onclick="filterCat('Sports',this)">⚽ Sports</div>
+    </div>
+    <!-- Card count indicator -->
+    <div style="padding:8px 16px 2px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+      <span id="cat-label" style="font-size:12px;font-weight:600;color:var(--text);">All campaigns</span>
+      <span id="cat-count" style="font-size:11px;color:var(--text2);">21 campaigns</span>
+    </div>
+    <!-- Cards container — scrollable, shows ~3 cards -->
+    <div class="scroll-area" id="cards-container" style="padding-top:8px;">
+      <div style="height:6px;"></div>
+    </div>
+    <div class="navbar">
+      <div class="nav-item active" onclick="goScreen('s-main')"><i class="ti ti-home" style="font-size:22px;"></i>Home</div>
+      <div class="nav-item" onclick="handleCreateClick()"><i class="ti ti-circle-plus" style="font-size:22px;"></i>Create</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: EXPLORE / SEARCH
+  ══════════════════════════════ -->
+  <div class="screen" id="s-explore">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-main')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>Explore</h2>
+    </div>
+    <div style="padding:12px 16px 8px;background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0;">
+      <div style="position:relative;">
+        <i class="ti ti-search" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--text3);"></i>
+        <input class="form-inp" type="text" id="explore-search" placeholder="Search campaigns, causes, creators…" style="padding-left:38px;" oninput="renderExplore()">
+      </div>
+    </div>
+    <div style="padding:8px 16px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+      <span id="explore-count" style="font-size:11px;color:var(--text2);">27 results</span>
+      <span style="font-size:11px;color:var(--purple);font-weight:500;cursor:pointer;" onclick="document.getElementById('explore-search').value='';renderExplore();">Clear</span>
+    </div>
+    <div class="scroll-area" id="explore-container" style="padding-top:8px;">
+      <div style="height:6px;"></div>
+    </div>
+    <div class="navbar">
+      <div class="nav-item" onclick="goScreen('s-main')"><i class="ti ti-home" style="font-size:22px;"></i>Home</div>
+      <div class="nav-item active" onclick="goScreen('s-explore')"><i class="ti ti-search" style="font-size:22px;"></i>Explore</div>
+      <div class="nav-item" onclick="goScreen('s-new-campaign')"><i class="ti ti-circle-plus" style="font-size:22px;"></i>Create</div>
+      <div class="nav-item" onclick="goScreen('s-profile')"><i class="ti ti-user" style="font-size:22px;"></i>Profile</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: LOGIN
+  ══════════════════════════════ -->
+  <div class="screen" id="s-login">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-main')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>Sign in</h2>
+    </div>
+    <div class="scroll-area" style="padding:28px 20px 32px;">
+      <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:24px;">
+        <div style="width:56px;height:56px;border-radius:16px;background:var(--purple-light);display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+          <img src="crowd_force_icon.png" style="width:32px;height:32px;">
+        </div>
+        <div style="font-size:21px;font-weight:700;color:var(--text);margin-bottom:2px;">Welcome back</div>
+        <div style="font-size:13px;color:var(--text2);text-align:center;">Sign in to your account</div>
+        <div style="margin-top:10px;font-size:12px;"><span id="login-role-badge" style="background:var(--purple-light);color:var(--purple);padding:4px 14px;border-radius:20px;font-weight:600;"></span></div>
+      </div>
+
+      <div class="inp-wrap"><div class="inp-lbl">Email</div><input class="inp" type="email" placeholder="you@email.com"></div>
+      <div class="inp-wrap"><div class="inp-lbl">Password</div><input class="inp" type="password" placeholder="••••••••"></div>
+      <div style="text-align:right;margin-bottom:18px;"><span style="font-size:12px;color:var(--purple);cursor:pointer;">Forgot password?</span></div>
+      <button class="login-btn" onclick="loginAs()">Sign in</button>
+      <div class="or-row"><div class="or-line"></div><span style="font-size:12px;color:var(--text2);">or continue with</span><div class="or-line"></div></div>
+      <div class="social-row">
+        <button class="social-btn"><i class="ti ti-brand-google" style="font-size:16px;"></i> Google</button>
+        <button class="social-btn"><i class="ti ti-brand-apple" style="font-size:16px;"></i> Apple</button>
+      </div>
+      <div style="margin-top:20px;font-size:13px;color:var(--text2);text-align:center;">
+        No account? <span style="color:var(--purple);cursor:pointer;font-weight:500;">Sign up</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: PATRON PROFILE
+  ══════════════════════════════ -->
+  <div class="screen" id="s-profile">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-main')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>My profile</h2>
+      <div class="icon-btn"><i class="ti ti-bell" style="font-size:20px;"></i></div>
+    </div>
+    <div class="scroll-area">
+      <!-- Profile hero -->
+      <div style="background:var(--card);padding:16px;display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--border);">
+        <div class="avatar" style="background:var(--purple-mid);color:var(--purple);">M</div>
+        <div style="flex:1;">
+          <div style="font-size:15px;font-weight:600;color:var(--text);">Madhavi</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;"><i class="ti ti-map-pin" style="font-size:11px;vertical-align:-1px;"></i> Chennai · Backer since Jan 2024</div>
+          <div style="margin-top:6px;"><span style="font-size:11px;color:var(--text3);cursor:pointer;" onclick="confirmLogout()"><i class="ti ti-logout" style="font-size:11px;vertical-align:-1px;"></i> Log out</span></div>
+        </div>
+        <span style="font-size:10px;background:var(--purple-light);color:var(--purple);padding:3px 10px;border-radius:20px;font-weight:600;">🤝 Patron</span>
+      </div>
+      <!-- Stats -->
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-val">₹42.5k</div><div class="stat-lbl">Sponsored</div></div>
+        <div class="stat"><div class="stat-val" id="patron-backed-count">7</div><div class="stat-lbl">Backed</div></div>
+        <div class="stat"><div class="stat-val" id="patron-successful-count">5</div><div class="stat-lbl">Successful</div></div>
+      </div>
+      <!-- Tabs -->
+      <div class="tab-bar" id="patron-tabs">
+        <div class="tab active" onclick="patronTab('active',this)"><span>Active</span> <span class="tab-count" id="patron-count-active"></span></div>
+        <div class="tab" onclick="patronTab('completed',this)"><span>Completed</span> <span class="tab-count" id="patron-count-completed"></span></div>
+        <div class="tab" onclick="patronTab('wishlist',this)"><span>Wishlist</span> <span class="tab-count" id="patron-count-wishlist"></span></div>
+      </div>
+
+      <div id="patron-active"></div>
+      <div id="patron-completed" style="display:none;"></div>
+      <div id="patron-wishlist" style="display:none;"></div>
+
+      <div style="height:14px;"></div>
+    </div>
+    <div class="navbar">
+      <div class="nav-item" onclick="goScreen('s-main')"><i class="ti ti-home" style="font-size:22px;"></i>Home</div>
+      <div class="nav-item" onclick="goScreen('s-explore')"><i class="ti ti-search" style="font-size:22px;"></i>Explore</div>
+      <div class="nav-item" onclick="goScreen('s-new-campaign')"><i class="ti ti-circle-plus" style="font-size:22px;"></i>Create</div>
+      <div class="nav-item active" onclick="goScreen('s-profile')"><i class="ti ti-user" style="font-size:22px;"></i>Profile</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: PATRON SPONSORSHIP DETAIL
+  ══════════════════════════════ -->
+  <div class="screen" id="s-patron-detail">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-profile')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2 id="pd-title">Sponsorship detail</h2>
+    </div>
+    <div class="scroll-area">
+      <!-- Hero -->
+      <div id="pd-banner" style="height:90px;display:flex;align-items:center;justify-content:center;font-size:44px;"></div>
+      <!-- Campaign info -->
+      <div style="background:var(--card);margin:12px 14px 0;border-radius:var(--radius);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;">CAMPAIGN</div>
+        <div id="pd-camp-rows"></div>
+      </div>
+      <!-- Your pledge -->
+      <div style="background:var(--card);margin:10px 14px 0;border-radius:var(--radius);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;">YOUR PLEDGE</div>
+        <div id="pd-pledge-rows"></div>
+      </div>
+      <!-- Reward -->
+      <div style="background:var(--card);margin:10px 14px 0;border-radius:var(--radius);border:1px solid var(--border);padding:14px;" id="pd-reward-wrap">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;">REWARD</div>
+        <div id="pd-reward-rows"></div>
+      </div>
+      <!-- Actions -->
+      <div style="padding:12px 14px 4px;display:flex;gap:8px;" id="pd-actions"></div>
+      <!-- Updates from campaigner -->
+      <div style="background:var(--card);margin:10px 14px 14px;border-radius:var(--radius);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;">CAMPAIGN UPDATES</div>
+        <div class="log-row"><div class="log-dot" style="background:#1D9E75;"></div><div><div class="log-text">Campaign reached <strong>73% milestone!</strong> First batch of rooftop farms installed in Adyar.</div><div class="log-time">3 days ago</div></div></div>
+        <div class="log-row"><div class="log-dot"></div><div><div class="log-text">Thank you to all our backers — seeds are being sourced from local farms.</div><div class="log-time">2 weeks ago</div></div></div>
+        <div class="log-row"><div class="log-dot"></div><div><div class="log-text">Campaign launched! Goal: ₹5,00,000 to set up 10 rooftop farms.</div><div class="log-time">45 days ago</div></div></div>
+      </div>
+      <div style="height:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: CAMPAIGNER DASHBOARD
+  ══════════════════════════════ -->
+  <div class="screen" id="s-campaigner">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-main')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>My campaigns</h2>
+      <div class="icon-btn"><i class="ti ti-bell" style="font-size:20px;"></i></div>
+    </div>
+    <div class="scroll-area">
+      <div style="background:var(--card);padding:16px;display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--border);">
+        <div class="avatar" style="background:#FAEEDA;color:#854F0B;">S</div>
+        <div style="flex:1;">
+          <div style="font-size:15px;font-weight:600;color:var(--text);">Selvam</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;"><i class="ti ti-map-pin" style="font-size:11px;"></i> Mumbai</div>
+          <div style="margin-top:6px;"><span style="font-size:11px;color:var(--text3);cursor:pointer;" onclick="confirmLogout()"><i class="ti ti-logout" style="font-size:11px;vertical-align:-1px;"></i> Log out</span></div>
+        </div>
+        <span style="font-size:10px;background:#FAEEDA;color:#854F0B;padding:3px 10px;border-radius:20px;font-weight:600;">📣 Campaigner</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-val" id="camp-live">3</div><div class="stat-lbl">Live</div></div>
+        <div class="stat"><div class="stat-val" id="camp-raised">₹10.5L</div><div class="stat-lbl">Raised</div></div>
+        <div class="stat"><div class="stat-val" id="camp-patrons">248</div><div class="stat-lbl">Patrons</div></div>
+      </div>
+      <div style="padding:0 14px 10px;">
+        <button style="width:100%;padding:11px;border-radius:10px;background:var(--purple);color:#fff;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="goScreen('s-new-campaign')">
+          <i class="ti ti-plus" style="font-size:13px;vertical-align:-1px;margin-right:5px;"></i>Create new campaign
+        </button>
+      </div>
+      <div class="slbl">YOUR CAMPAIGNS</div>
+      <div id="campaigner-cards"></div>
+      <div style="height:14px;"></div>
+    </div>
+    <div class="navbar">
+      <div class="nav-item" onclick="goScreen('s-main')"><i class="ti ti-home" style="font-size:22px;"></i>Home</div>
+      <div class="nav-item" onclick="goScreen('s-analytics')"><i class="ti ti-chart-bar" style="font-size:22px;"></i>Analytics</div>
+      <div class="nav-item" onclick="goScreen('s-new-campaign')"><i class="ti ti-circle-plus" style="font-size:22px;"></i>Create</div>
+      <div class="nav-item active" onclick="goScreen('s-campaigner')"><i class="ti ti-user" style="font-size:22px;"></i>Profile</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: CAMPAIGNER CARD DETAIL
+  ══════════════════════════════ -->
+  <div class="screen" id="s-campaigner-detail">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-campaigner')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2 id="cd-title">Campaign detail</h2>
+      <span id="cd-status-badge"></span>
+    </div>
+    <div class="scroll-area">
+      <div id="cd-banner" style="height:100px;display:flex;align-items:center;justify-content:center;font-size:44px;"></div>
+      <div style="background:var(--card);margin:12px 14px;border-radius:var(--radius);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;">OVERVIEW</div>
+        <div id="cd-rows"></div>
+      </div>
+      <div style="padding:0 14px 14px;display:flex;gap:8px;" id="cd-actions"></div>
+      <div style="background:var(--card);margin:0 14px 14px;border-radius:var(--radius);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;">RECENT ACTIVITY</div>
+        <div class="log-row"><div class="log-dot" style="background:#1D9E75;"></div><div><div class="log-text">3 new patrons joined</div><div class="log-time">Today</div></div></div>
+        <div class="log-row"><div class="log-dot"></div><div><div class="log-text">Reached funding milestone</div><div class="log-time">2 days ago</div></div></div>
+        <div class="log-row"><div class="log-dot"></div><div><div class="log-text">Update posted to all patrons</div><div class="log-time">1 week ago</div></div></div>
+      </div>
+      <div style="height:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: NEW CAMPAIGN
+  ══════════════════════════════ -->
+  <div class="screen" id="s-new-campaign">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-campaigner')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>New campaign</h2>
+      <span style="font-size:11px;color:var(--text3);">Step 1 of 3</span>
+    </div>
+    <div class="scroll-area">
+      <!-- Step indicator -->
+      <div style="padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;">
+        <div style="flex:1;height:4px;border-radius:99px;background:var(--purple);"></div>
+        <div style="flex:1;height:4px;border-radius:99px;background:var(--border);"></div>
+        <div style="flex:1;height:4px;border-radius:99px;background:var(--border);"></div>
+        <span style="font-size:11px;color:var(--text2);margin-left:6px;">Basics</span>
+      </div>
+
+      <div class="form-section">
+        <!-- Banner upload -->
+        <div class="form-group">
+          <div class="form-lbl">CAMPAIGN BANNER</div>
+          <div class="img-upload">
+            <i class="ti ti-photo-up"></i>
+            <div class="img-upload-lbl">Upload banner image</div>
+            <div class="img-upload-sub">PNG or JPG · 1200×628px recommended</div>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div class="form-group">
+          <div class="form-lbl">CAMPAIGN TITLE <span style="color:#A32D2D;">*</span></div>
+          <input class="form-inp" type="text" placeholder="Give your campaign a clear, memorable name" maxlength="80" id="nc-title" oninput="document.getElementById('nc-title-count').textContent=this.value.length">
+          <div class="form-hint"><span class="char-count"><span id="nc-title-count">0</span>/80</span></div>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+          <div class="form-lbl">CATEGORY <span style="color:#A32D2D;">*</span></div>
+          <select class="form-inp form-select" id="nc-cat">
+            <option value="">Select a category…</option>
+            <option>Sustainability</option>
+            <option>Arts & Culture</option>
+            <option>Education</option>
+            <option>Technology</option>
+            <option>Community</option>
+            <option>Health</option>
+            <option>Animal Welfare</option>
+          </select>
+        </div>
+
+        <!-- Short description -->
+        <div class="form-group">
+          <div class="form-lbl">SHORT DESCRIPTION <span style="color:#A32D2D;">*</span></div>
+          <textarea class="form-inp form-textarea" placeholder="Summarise your campaign in 2–3 sentences. This appears on the discovery card." maxlength="200" id="nc-desc" oninput="document.getElementById('nc-desc-count').textContent=this.value.length"></textarea>
+          <div class="form-hint"><span class="char-count"><span id="nc-desc-count">0</span>/200</span></div>
+        </div>
+
+        <!-- Full story -->
+        <div class="form-group">
+          <div class="form-lbl">FULL STORY</div>
+          <textarea class="form-inp form-textarea" style="min-height:120px;" placeholder="Tell your full story — what you're building, why it matters, and how funds will be used." id="nc-story"></textarea>
+        </div>
+
+        <!-- Goal & Duration -->
+        <div class="form-row">
+          <div class="form-group">
+            <div class="form-lbl">FUNDING GOAL <span style="color:#A32D2D;">*</span></div>
+            <div style="position:relative;">
+              <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text2);">₹</span>
+              <input class="form-inp" type="number" placeholder="0" style="padding-left:24px;" id="nc-goal">
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="form-lbl">DURATION <span style="color:#A32D2D;">*</span></div>
+            <select class="form-inp form-select" id="nc-duration">
+              <option>30 days</option>
+              <option>45 days</option>
+              <option>60 days</option>
+              <option>90 days</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div class="form-group">
+          <div class="form-lbl">LOCATION</div>
+          <input class="form-inp" type="text" placeholder="City, State (e.g. Chennai, Tamil Nadu)" id="nc-location">
+        </div>
+
+        <!-- Reward tiers -->
+        <div class="form-group">
+          <div class="form-lbl" style="margin-bottom:10px;">SPONSOR REWARD TIERS</div>
+          <div class="reward-row">
+            <div class="reward-card">
+              <div class="reward-tier-name">Supporter</div>
+              <div class="reward-tier-amt">₹500+</div>
+              <div class="reward-tier-desc">Digital thank-you card + name in credits</div>
+            </div>
+            <button style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;flex-shrink:0;font-size:14px;margin-top:4px;">✕</button>
+          </div>
+          <div class="reward-row">
+            <div class="reward-card">
+              <div class="reward-tier-name">Champion</div>
+              <div class="reward-tier-amt">₹2,000+</div>
+              <div class="reward-tier-desc">Exclusive update emails + early access</div>
+            </div>
+            <button style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;flex-shrink:0;font-size:14px;margin-top:4px;">✕</button>
+          </div>
+          <button class="add-reward-btn"><i class="ti ti-plus" style="font-size:13px;vertical-align:-1px;margin-right:4px;"></i> Add reward tier</button>
+        </div>
+
+        <!-- Video link -->
+        <div class="form-group">
+          <div class="form-lbl">CAMPAIGN VIDEO URL</div>
+          <input class="form-inp" type="url" placeholder="https://youtube.com/watch?v=…" id="nc-video">
+          <div class="form-hint">Optional — a short video increases backing by 40%</div>
+        </div>
+
+        <div style="height:8px;"></div>
+      </div>
+    </div>
+    <div class="form-save-bar">
+      <button class="btn-secondary" onclick="goScreen('s-campaigner')">Cancel</button>
+      <button class="btn-primary" onclick="saveCampaign()"><i class="ti ti-device-floppy" style="font-size:14px;vertical-align:-1px;margin-right:5px;"></i>Save draft</button>
+      <button class="btn-primary" onclick="saveCampaign()"><i class="ti ti-arrow-right" style="font-size:14px;vertical-align:-1px;margin-right:5px;"></i>Submit for review</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: EDIT CAMPAIGN
+  ══════════════════════════════ -->
+  <div class="screen" id="s-edit-campaign">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-campaigner')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>Edit campaign</h2>
+      <span style="font-size:10px;background:#EAF3DE;color:#3B6D11;padding:3px 9px;border-radius:20px;font-weight:600;">Live</span>
+    </div>
+    <div class="scroll-area">
+      <!-- Current snapshot banner -->
+      <div style="background:#E1F5EE;padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+        <div style="font-size:28px;">🌱</div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:600;color:var(--text);">Urban Rooftop Farm Network</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;">73% funded · 18 days remaining</div>
+        </div>
+      </div>
+      <!-- Warning -->
+      <div style="margin:14px 14px 0;background:#FAEEDA;border-radius:var(--radius-sm);padding:10px 12px;border:1px solid #F0D5A8;display:flex;gap:8px;align-items:flex-start;">
+        <i class="ti ti-alert-circle" style="color:#854F0B;font-size:16px;flex-shrink:0;margin-top:1px;"></i>
+        <div style="font-size:12px;color:#854F0B;line-height:1.5;">Changes to a live campaign are visible to patrons immediately. Goal amount and duration cannot be reduced.</div>
+      </div>
+
+      <div class="form-section" style="padding-top:14px;">
+        <!-- Banner -->
+        <div class="form-group">
+          <div class="form-lbl">CAMPAIGN BANNER</div>
+          <div style="background:#E1F5EE;border-radius:var(--radius-sm);height:80px;display:flex;align-items:center;justify-content:center;position:relative;border:1px solid var(--border);cursor:pointer;overflow:hidden;">
+            <span style="font-size:36px;">🌱</span>
+            <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.35);padding:5px;text-align:center;">
+              <span style="font-size:11px;color:#fff;font-weight:500;"><i class="ti ti-camera" style="font-size:11px;"></i> Change banner</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div class="form-group">
+          <div class="form-lbl">CAMPAIGN TITLE</div>
+          <input class="form-inp" type="text" value="Urban Rooftop Farm Network" maxlength="80">
+        </div>
+
+        <!-- Short desc -->
+        <div class="form-group">
+          <div class="form-lbl">SHORT DESCRIPTION</div>
+          <textarea class="form-inp form-textarea">Building a connected network of rooftop farms across Chennai to grow fresh produce for local communities and reduce urban food miles.</textarea>
+        </div>
+
+        <!-- Full story -->
+        <div class="form-group">
+          <div class="form-lbl">FULL STORY</div>
+          <textarea class="form-inp form-textarea" style="min-height:110px;">Our goal is to transform unused rooftop space in Chennai into productive urban farms. Each farm supplies fresh vegetables to 50+ nearby households, reduces food waste, and creates livelihood opportunities for urban farmers.</textarea>
+        </div>
+
+        <!-- Goal extension -->
+        <div class="form-row">
+          <div class="form-group">
+            <div class="form-lbl">FUNDING GOAL</div>
+            <div style="position:relative;">
+              <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text2);">₹</span>
+              <input class="form-inp" type="text" value="5,00,000" style="padding-left:24px;">
+            </div>
+            <div class="form-hint">Currently ₹3.6L raised</div>
+          </div>
+          <div class="form-group">
+            <div class="form-lbl">END DATE</div>
+            <input class="form-inp" type="date" value="2025-07-10">
+          </div>
+        </div>
+
+        <!-- Reward tiers -->
+        <div class="form-group">
+          <div class="form-lbl" style="margin-bottom:10px;">REWARD TIERS</div>
+          <div class="reward-row">
+            <div class="reward-card">
+              <div class="reward-tier-name">Seedling Kit</div>
+              <div class="reward-tier-amt">₹2,000+</div>
+              <div class="reward-tier-desc">Get a home seedling starter kit delivered</div>
+            </div>
+            <button style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;flex-shrink:0;font-size:14px;margin-top:4px;">✎</button>
+          </div>
+          <div class="reward-row">
+            <div class="reward-card">
+              <div class="reward-tier-name">Farm Patron</div>
+              <div class="reward-tier-amt">₹5,000+</div>
+              <div class="reward-tier-desc">Sponsor one rooftop plot + monthly produce box</div>
+            </div>
+            <button style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;flex-shrink:0;font-size:14px;margin-top:4px;">✎</button>
+          </div>
+          <button class="add-reward-btn"><i class="ti ti-plus" style="font-size:13px;vertical-align:-1px;margin-right:4px;"></i> Add reward tier</button>
+        </div>
+
+        <!-- Update post -->
+        <div class="form-group">
+          <div class="form-lbl">POST AN UPDATE TO PATRONS</div>
+          <textarea class="form-inp form-textarea" placeholder="Share a milestone, photo, or thank-you message with your backers…"></textarea>
+          <div style="margin-top:8px;">
+            <button style="padding:8px 14px;border-radius:8px;background:var(--purple-light);color:var(--purple);font-size:12px;font-weight:600;border:none;cursor:pointer;"><i class="ti ti-send" style="font-size:12px;vertical-align:-1px;margin-right:4px;"></i>Send update</button>
+          </div>
+        </div>
+
+        <!-- Danger zone -->
+        <div style="border:1px solid #FCEBEB;border-radius:var(--radius-sm);padding:14px;background:#FFF8F8;margin-bottom:16px;">
+          <div style="font-size:12px;font-weight:600;color:#A32D2D;margin-bottom:6px;">Danger zone</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">Pausing stops new sponsorships while keeping existing ones active. Cancellation is permanent and refunds all patrons.</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-danger" style="flex:1;font-size:12px;padding:9px;">⏸ Pause campaign</button>
+            <button class="btn-danger" style="flex:1;font-size:12px;padding:9px;background:#FCEBEB;border-color:#F0BABA;color:#A32D2D;">✕ Cancel campaign</button>
+          </div>
+        </div>
+        <div style="height:4px;"></div>
+      </div>
+    </div>
+    <div class="form-save-bar">
+      <button class="btn-secondary" onclick="goScreen('s-campaigner')">Discard</button>
+      <button class="btn-primary" onclick="showEditSaved()"><i class="ti ti-check" style="font-size:14px;vertical-align:-1px;margin-right:5px;"></i>Save changes</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: CAMPAIGN ANALYTICS
+  ══════════════════════════════ -->
+  <div class="screen" id="s-analytics">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-campaigner')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>Analytics</h2>
+      <button style="font-size:11px;padding:5px 11px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;">Export</button>
+    </div>
+    <div class="scroll-area">
+      <!-- Hero stat -->
+      <div class="analytics-hero">
+        <div class="analytics-hero-title">Urban Rooftop Farm Network</div>
+        <div class="analytics-hero-val">₹3,60,000</div>
+        <div style="display:flex;align-items:center;gap:8px;margin:6px 0 10px;">
+          <div style="flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.25);">
+            <div style="width:73%;height:6px;border-radius:99px;background:#fff;"></div>
+          </div>
+          <span style="font-size:12px;color:rgba(255,255,255,.85);font-weight:600;">73%</span>
+        </div>
+        <div class="analytics-hero-sub">Goal: ₹5,00,000 · 18 days remaining</div>
+      </div>
+
+      <!-- Key stats -->
+      <div class="analytics-stat-grid">
+        <div class="analytics-stat">
+          <div class="analytics-stat-val">124</div>
+          <div class="analytics-stat-lbl">Total patrons</div>
+        </div>
+        <div class="analytics-stat">
+          <div class="analytics-stat-val">₹2,903</div>
+          <div class="analytics-stat-lbl">Avg. pledge</div>
+        </div>
+        <div class="analytics-stat">
+          <div class="analytics-stat-val">18</div>
+          <div class="analytics-stat-lbl">Days left</div>
+        </div>
+        <div class="analytics-stat">
+          <div class="analytics-stat-val">4,820</div>
+          <div class="analytics-stat-lbl">Page views</div>
+        </div>
+        <div class="analytics-stat">
+          <div class="analytics-stat-val">2.6%</div>
+          <div class="analytics-stat-lbl">Conversion</div>
+        </div>
+        <div class="analytics-stat">
+          <div class="analytics-stat-val" style="color:#3B6D11;">↑12%</div>
+          <div class="analytics-stat-lbl">vs last week</div>
+        </div>
+      </div>
+
+      <!-- Daily funding chart -->
+      <div class="chart-card">
+        <div class="chart-title">Daily funding — last 7 days</div>
+        <div class="bar-chart">
+          <div class="bar-col"><div class="bar" style="height:38%;background:var(--purple-mid);"></div><span class="bar-lbl">Mon</span></div>
+          <div class="bar-col"><div class="bar" style="height:55%;background:var(--purple-mid);"></div><span class="bar-lbl">Tue</span></div>
+          <div class="bar-col"><div class="bar" style="height:42%;background:var(--purple-mid);"></div><span class="bar-lbl">Wed</span></div>
+          <div class="bar-col"><div class="bar" style="height:70%;background:var(--purple-mid);"></div><span class="bar-lbl">Thu</span></div>
+          <div class="bar-col"><div class="bar" style="height:88%;background:var(--purple);"></div><span class="bar-lbl">Fri</span></div>
+          <div class="bar-col"><div class="bar" style="height:60%;background:var(--purple-mid);"></div><span class="bar-lbl">Sat</span></div>
+          <div class="bar-col"><div class="bar" style="height:47%;background:var(--purple-mid);"></div><span class="bar-lbl">Sun</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+          <span style="font-size:11px;color:var(--text2);">Best day: Friday</span>
+          <span style="font-size:11px;font-weight:600;color:var(--text);">₹52,000 this week</span>
+        </div>
+      </div>
+
+      <!-- Traffic sources donut -->
+      <div class="chart-card">
+        <div class="chart-title">Traffic sources</div>
+        <div class="donut-wrap">
+          <svg class="donut-svg" width="90" height="90" viewBox="0 0 90 90">
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#EDECEA" stroke-width="14"/>
+            <!-- Direct 42% -->
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#534AB7" stroke-width="14"
+              stroke-dasharray="92.4 219.9" stroke-dashoffset="0" transform="rotate(-90 45 45)"/>
+            <!-- Social 28% -->
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#CECBF6" stroke-width="14"
+              stroke-dasharray="61.6 251" stroke-dashoffset="-92.4" transform="rotate(-90 45 45)"/>
+            <!-- Search 18% -->
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#1D9E75" stroke-width="14"
+              stroke-dasharray="39.6 272.7" stroke-dashoffset="-154" transform="rotate(-90 45 45)"/>
+            <!-- Other 12% -->
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#E0DED8" stroke-width="14"
+              stroke-dasharray="26.4 286" stroke-dashoffset="-193.6" transform="rotate(-90 45 45)"/>
+            <text x="45" y="49" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1917">4.8k</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-row"><span class="legend-dot" style="background:#534AB7;"></span>Direct<span class="legend-val">42%</span></div>
+            <div class="legend-row"><span class="legend-dot" style="background:#CECBF6;"></span>Social<span class="legend-val">28%</span></div>
+            <div class="legend-row"><span class="legend-dot" style="background:#1D9E75;"></span>Search<span class="legend-val">18%</span></div>
+            <div class="legend-row"><span class="legend-dot" style="background:#E0DED8;"></span>Other<span class="legend-val">12%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reward tier breakdown -->
+      <div class="chart-card">
+        <div class="chart-title">Reward tier performance</div>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--text);">Seedling Kit <span style="color:var(--text2);">· ₹2,000+</span></span>
+            <span style="font-size:12px;font-weight:600;color:var(--text);">78 backers</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar" style="width:63%;background:#534AB7;"></div></div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--text);">Farm Patron <span style="color:var(--text2);">· ₹5,000+</span></span>
+            <span style="font-size:12px;font-weight:600;color:var(--text);">31 backers</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar" style="width:25%;background:#CECBF6;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--text);">No reward <span style="color:var(--text2);">· Any amount</span></span>
+            <span style="font-size:12px;font-weight:600;color:var(--text);">15 backers</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar" style="width:12%;background:#E0DED8;"></div></div>
+        </div>
+      </div>
+
+      <!-- Top patrons -->
+      <div class="chart-card">
+        <div class="chart-title">Top patrons</div>
+        <div class="patron-row">
+          <div class="patron-avatar" style="background:#E1F5EE;color:#0F6E56;">RJ</div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">Ravi Joshi</div><div class="patron-date">15 Jun 2025</div></div>
+          <span class="patron-amt">₹10,000</span>
+        </div>
+        <div class="patron-row">
+          <div class="patron-avatar" style="background:var(--purple-light);color:var(--purple);">M</div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">Madhavi</div><div class="patron-date">3 Jun 2025</div></div>
+          <span class="patron-amt">₹8,000</span>
+        </div>
+        <div class="patron-row">
+          <div class="patron-avatar" style="background:#FAEEDA;color:#854F0B;">SN</div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">Sunita N.</div><div class="patron-date">28 May 2025</div></div>
+          <span class="patron-amt">₹6,500</span>
+        </div>
+        <div class="patron-row">
+          <div class="patron-avatar" style="background:#FCEBEB;color:#A32D2D;">KP</div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">Karan P.</div><div class="patron-date">20 May 2025</div></div>
+          <span class="patron-amt">₹5,000</span>
+        </div>
+        <div style="margin-top:10px;text-align:center;">
+          <button style="font-size:12px;color:var(--purple);background:transparent;border:none;cursor:pointer;font-weight:500;">View all 124 patrons →</button>
+        </div>
+      </div>
+
+      <div style="height:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: ADMIN DASHBOARD
+  ══════════════════════════════ -->
+  <div class="screen" id="s-admin">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-main')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>Admin dashboard</h2>
+      <div class="icon-btn"><i class="ti ti-bell" style="font-size:20px;"></i></div>
+    </div>
+    <div class="scroll-area">
+      <!-- Admin profile -->
+      <div style="background:var(--card);padding:14px 16px;display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--border);">
+        <div class="avatar" style="background:#E6F1FB;color:#185FA5;">RK</div>
+        <div style="flex:1;">
+          <div style="font-size:15px;font-weight:600;color:var(--text);">Rohan Kumar</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;">Platform Administrator</div>
+          <div style="margin-top:6px;"><span style="font-size:11px;color:var(--text3);cursor:pointer;" onclick="confirmLogout()"><i class="ti ti-logout" style="font-size:11px;vertical-align:-1px;"></i> Log out</span></div>
+        </div>
+        <span style="font-size:10px;background:#E6F1FB;color:#185FA5;padding:3px 10px;border-radius:20px;font-weight:600;">🛡️ Admin</span>
+      </div>
+
+      <!-- Platform stats -->
+      <div class="admin-stat-grid">
+        <div class="admin-stat" ondblclick="goScreen('s-admin-campaigns')" style="cursor:pointer;" title="Double-click to view">
+          <div class="admin-stat-val">24</div>
+          <div class="admin-stat-lbl">Live campaigns</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px;">double-tap ↗</div>
+        </div>
+        <div class="admin-stat" ondblclick="goScreen('s-admin-users')" style="cursor:pointer;" title="Double-click to view">
+          <div class="admin-stat-val">₹82L</div>
+          <div class="admin-stat-lbl">Total raised</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px;">double-tap ↗</div>
+        </div>
+        <div class="admin-stat" ondblclick="goScreen('s-admin-users')" style="cursor:pointer;" title="Double-click to view">
+          <div class="admin-stat-val">1,240</div>
+          <div class="admin-stat-lbl">Total patrons</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px;">double-tap ↗</div>
+        </div>
+        <div class="admin-stat" ondblclick="goScreen('s-admin-campaigns')" style="cursor:pointer;" title="Double-click to view">
+          <div class="admin-stat-val" style="color:#BA7517;">5</div>
+          <div class="admin-stat-lbl">Pending review</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px;">double-tap ↗</div>
+        </div>
+      </div>
+
+      <!-- Pending approvals – compact, double-click for detail -->
+      <div class="slbl">PENDING APPROVALS <span style="color:var(--text3);font-weight:400;">· double-tap to review</span></div>
+      <div class="admin-card" ondblclick="openAdminDetail('approval','Street Art Preservation – Bengaluru','ArtWalk Foundation','Arts','🎨','#FFF0E6','Submitted 2 days ago','₹5,00,000','60 days')">
+        <div style="font-size:20px;flex-shrink:0;">🎨</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Street Art Preservation – Bengaluru</div>
+          <div class="admin-card-sub">ArtWalk Foundation · Arts · 2 days ago</div>
+        </div>
+        <span class="badge" style="background:#FAEEDA;color:#854F0B;flex-shrink:0;">Pending</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('approval','Cycle Lanes for Pune','GreenMobility','Community','🚲','#E8F7FF','Submitted 4 days ago','₹3,00,000','45 days')">
+        <div style="font-size:20px;flex-shrink:0;">🚲</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Cycle Lanes for Pune</div>
+          <div class="admin-card-sub">GreenMobility · Community · 4 days ago</div>
+        </div>
+        <span class="badge" style="background:#FAEEDA;color:#854F0B;flex-shrink:0;">Pending</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('approval','Night School for Migrant Workers','EduReach','Education','📖','#FAEEDA','Submitted 5 days ago','₹2,50,000','30 days')">
+        <div style="font-size:20px;flex-shrink:0;">📖</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Night School for Migrant Workers</div>
+          <div class="admin-card-sub">EduReach · Education · 5 days ago</div>
+        </div>
+        <span class="badge" style="background:#FAEEDA;color:#854F0B;flex-shrink:0;">Pending</span>
+      </div>
+
+      <!-- Live campaigns – double-click for detail -->
+      <div class="slbl">LIVE CAMPAIGNS <span style="color:var(--text3);font-weight:400;">· double-tap to manage</span></div>
+      <div class="admin-card" ondblclick="openAdminDetail('campaign','Urban Rooftop Farm Network','GreenRoots Collective','Sustainability','🌱','#E1F5EE','Active · 18 days left','₹3,60,000 of ₹5,00,000','73%')">
+        <div style="font-size:20px;flex-shrink:0;">🌱</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Urban Rooftop Farm Network</div>
+          <div class="admin-card-sub">GreenRoots · 73% · 18 days left</div>
+          <div style="margin-top:6px;" class="prog-wrap"><div class="prog-bar" style="width:73%;background:#1D9E75;"></div></div>
+        </div>
+        <span class="badge b-active" style="flex-shrink:0;">Live</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('campaign','Village Library – Tamil Nadu','Padhega India','Education','📚','#FAEEDA','Ending · 6 days left','₹4,40,000 of ₹5,00,000','88%')">
+        <div style="font-size:20px;flex-shrink:0;">📚</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Village Library – Tamil Nadu</div>
+          <div class="admin-card-sub">Padhega India · 88% · 6 days left</div>
+          <div style="margin-top:6px;" class="prog-wrap"><div class="prog-bar" style="width:88%;background:#BA7517;"></div></div>
+        </div>
+        <span class="badge b-end" style="flex-shrink:0;">Ending</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('campaign','Clean Water Wells – Rajasthan','Jal Jeevan Foundation','Community','💧','#FCEBEB','Active · 22 days left','₹3,20,000 of ₹5,00,000','64%')">
+        <div style="font-size:20px;flex-shrink:0;">💧</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Clean Water Wells – Rajasthan</div>
+          <div class="admin-card-sub">Jal Jeevan · 64% · 22 days left</div>
+          <div style="margin-top:6px;" class="prog-wrap"><div class="prog-bar" style="width:64%;background:#E24B4A;"></div></div>
+        </div>
+        <span class="badge b-active" style="flex-shrink:0;">Live</span>
+      </div>
+
+      <!-- Flagged / reported -->
+      <div class="slbl">FLAGGED <span style="color:var(--text3);font-weight:400;">· double-tap to investigate</span></div>
+      <div class="admin-card" ondblclick="openAdminDetail('flagged','Independent Music Studio','Shruti Recordings','Arts','🎵','#EEEDFE','Flagged 6 hrs ago · 3 reports','₹2,50,000 raised','51%')">
+        <div style="font-size:20px;flex-shrink:0;">🎵</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Independent Music Studio</div>
+          <div class="admin-card-sub">Shruti Recordings · 3 reports · 6h ago</div>
+        </div>
+        <span class="badge" style="background:#FCEBEB;color:#A32D2D;flex-shrink:0;">⚑ Flagged</span>
+      </div>
+
+      <!-- Recent users – double-click to view -->
+      <div class="slbl">RECENT USERS <span style="color:var(--text3);font-weight:400;">· double-tap to view profile</span></div>
+      <div class="admin-card" ondblclick="openAdminDetail('user','Meena Rajan','meena.r@email.com','Patron','👤','#E1F5EE','Joined 3h ago · Chennai','₹4,500 sponsored','2 campaigns')">
+        <div style="width:36px;height:36px;border-radius:50%;background:#E1F5EE;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#0F6E56;flex-shrink:0;">MR</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Meena Rajan</div>
+          <div class="admin-card-sub">Patron · Chennai · Joined 3h ago</div>
+        </div>
+        <span class="badge" style="background:#EAF3DE;color:#3B6D11;flex-shrink:0;">🤝 Patron</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('user','Vikram Shetty','v.shetty@email.com','Campaigner','👤','#FAEEDA','Joined 1d ago · Mumbai','3 campaigns submitted','₹10L goal')">
+        <div style="width:36px;height:36px;border-radius:50%;background:#FAEEDA;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#854F0B;flex-shrink:0;">VS</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">Vikram Shetty</div>
+          <div class="admin-card-sub">Campaigner · Mumbai · Joined 1d ago</div>
+        </div>
+        <span class="badge" style="background:#FAEEDA;color:#854F0B;flex-shrink:0;">📣 Campaigner</span>
+      </div>
+
+      <!-- Payouts -->
+      <div class="slbl">RECENT PAYOUTS <span style="color:var(--text3);font-weight:400;">· double-tap to view</span></div>
+      <div class="admin-card" ondblclick="openAdminDetail('payout','GreenRoots Collective','Urban Rooftop Farm Network','Sustainability','💸','#EAF3DE','Processed 8h ago · NEFT','₹3,60,000','Milestone payout')">
+        <div style="font-size:20px;flex-shrink:0;">💸</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">₹3,60,000 → GreenRoots Collective</div>
+          <div class="admin-card-sub">Urban Rooftop Farm · NEFT · 8h ago</div>
+        </div>
+        <span class="badge" style="background:#EAF3DE;color:#3B6D11;flex-shrink:0;">Done</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('payout','Padhega India','Village Library – Tamil Nadu','Education','💸','#E6F1FB','Pending approval · IMPS','₹4,40,000','Final payout')">
+        <div style="font-size:20px;flex-shrink:0;">💸</div>
+        <div style="flex:1;min-width:0;">
+          <div class="admin-card-title">₹4,40,000 → Padhega India</div>
+          <div class="admin-card-sub">Village Library · IMPS · Pending</div>
+        </div>
+        <span class="badge" style="background:#FAEEDA;color:#854F0B;flex-shrink:0;">Pending</span>
+      </div>
+
+      <div style="height:14px;"></div>
+    </div>
+    <div class="navbar">
+      <div class="nav-item" onclick="goScreen('s-main')"><i class="ti ti-home" style="font-size:22px;"></i>Home</div>
+      <div class="nav-item" onclick="goScreen('s-admin-users')"><i class="ti ti-users" style="font-size:22px;"></i>Users</div>
+      <div class="nav-item" onclick="goScreen('s-admin-campaigns')"><i class="ti ti-chart-pie" style="font-size:22px;"></i>Reports</div>
+      <div class="nav-item active" onclick="goScreen('s-admin')"><i class="ti ti-settings" style="font-size:22px;"></i>Settings</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: ADMIN DETAIL (modal-style)
+  ══════════════════════════════ -->
+  <div class="screen" id="s-admin-detail">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-admin')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2 id="ad-title">Detail</h2>
+      <span id="ad-type-badge" style="font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;"></span>
+    </div>
+    <div class="scroll-area">
+      <!-- Hero banner -->
+      <div id="ad-banner" style="height:100px;display:flex;align-items:center;justify-content:center;font-size:44px;flex-shrink:0;"></div>
+
+      <!-- Info card -->
+      <div style="background:var(--card);margin:12px 14px;border-radius:var(--radius);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;" id="ad-section">DETAILS</div>
+        <div id="ad-rows"></div>
+      </div>
+
+      <!-- Action buttons -->
+      <div id="ad-actions" style="padding:0 14px 14px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+
+      <!-- Notes / description -->
+      <div style="background:var(--card);margin:0 14px 12px;border-radius:var(--radius);border:1px solid var(--border);padding:14px;" id="ad-notes-wrap">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:8px;">ADMIN NOTE</div>
+        <textarea class="form-inp form-textarea" placeholder="Add an internal note about this item…" style="min-height:72px;"></textarea>
+        <div style="margin-top:8px;">
+          <button style="padding:7px 14px;border-radius:8px;background:var(--purple-light);color:var(--purple);font-size:12px;font-weight:600;border:none;cursor:pointer;">Save note</button>
+        </div>
+      </div>
+
+      <!-- Audit log -->
+      <div style="background:var(--card);margin:0 14px 14px;border-radius:var(--radius);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin-bottom:10px;">AUDIT LOG</div>
+        <div id="ad-log"></div>
+      </div>
+
+      <div style="height:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: ALL CAMPAIGNS (Admin)
+  ══════════════════════════════ -->
+  <div class="screen" id="s-admin-campaigns">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-admin')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>All campaigns</h2>
+      <span style="font-size:11px;color:var(--text2);" id="admin-camp-count">0 live</span>
+    </div>
+    <div class="scroll-area">
+      <div style="padding:10px 14px 4px;display:flex;gap:7px;flex-wrap:wrap;" id="admin-filter-row">
+        <span class="admin-filter" data-filter="All" style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--purple-light);color:var(--purple);font-weight:600;cursor:pointer;" onclick="filterAdminCampaigns('All',this)">All</span>
+        <span class="admin-filter" data-filter="Live" style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg2);color:var(--text2);cursor:pointer;" onclick="filterAdminCampaigns('Live',this)">Live</span>
+        <span class="admin-filter" data-filter="Pending" style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg2);color:var(--text2);cursor:pointer;" onclick="filterAdminCampaigns('Pending',this)">Pending</span>
+        <span class="admin-filter" data-filter="Flagged" style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg2);color:var(--text2);cursor:pointer;" onclick="filterAdminCampaigns('Flagged',this)">Flagged</span>
+        <span class="admin-filter" data-filter="Ended" style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg2);color:var(--text2);cursor:pointer;" onclick="filterAdminCampaigns('Ending soon',this)">Ended</span>
+      </div>
+      <div style="padding:6px 14px 8px;"><input class="form-inp" id="admin-camp-search" type="text" placeholder="🔍  Search campaigns…" style="padding:9px 13px;font-size:13px;" oninput="renderAdminCampaigns(curAdminFilter)"></div>
+      <div id="admin-campaign-rows"></div>
+      <div style="height:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: ALL USERS (Admin)
+  ══════════════════════════════ -->
+  <div class="screen" id="s-admin-users">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-admin')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>All users</h2>
+      <span style="font-size:11px;color:var(--text2);">1,240 total</span>
+    </div>
+    <div class="scroll-area">
+      <div style="padding:10px 14px 4px;display:flex;gap:7px;">
+        <span style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--purple-light);color:var(--purple);font-weight:600;cursor:pointer;">All</span>
+        <span style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg2);color:var(--text2);cursor:pointer;">Patrons</span>
+        <span style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg2);color:var(--text2);cursor:pointer;">Campaigners</span>
+        <span style="font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg2);color:var(--text2);cursor:pointer;">Flagged</span>
+      </div>
+      <div style="padding:6px 14px 8px;"><input class="form-inp" type="text" placeholder="🔍  Search users…" style="padding:9px 13px;font-size:13px;"></div>
+      <div class="admin-card" ondblclick="openAdminDetail('user','Madhavi','arjun.m@email.com','Patron','👤','#EEEDFE','Chennai · Joined Jan 2024','₹42,500 sponsored','7 campaigns backed')">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--purple-mid);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--purple);flex-shrink:0;">M</div>
+        <div style="flex:1;min-width:0;"><div class="admin-card-title">Madhavi</div><div class="admin-card-sub">Patron · Chennai · ₹42.5k sponsored</div></div>
+        <span class="badge" style="background:#EEEDFE;color:var(--purple);">🤝</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('user','Selvam','priya.s@email.com','Campaigner','👤','#FAEEDA','Mumbai · Joined Mar 2024','3 campaigns · ₹10.5L raised','248 patrons')">
+        <div style="width:36px;height:36px;border-radius:50%;background:#FAEEDA;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#854F0B;flex-shrink:0;">S</div>
+        <div style="flex:1;min-width:0;"><div class="admin-card-title">Selvam</div><div class="admin-card-sub">Campaigner · Mumbai · 3 campaigns</div></div>
+        <span class="badge" style="background:#FAEEDA;color:#854F0B;">📣</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('user','Meena Rajan','meena.r@email.com','Patron','👤','#E1F5EE','Chennai · Joined today','₹4,500 sponsored','2 campaigns backed')">
+        <div style="width:36px;height:36px;border-radius:50%;background:#E1F5EE;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#0F6E56;flex-shrink:0;">MR</div>
+        <div style="flex:1;min-width:0;"><div class="admin-card-title">Meena Rajan</div><div class="admin-card-sub">Patron · Chennai · Joined today</div></div>
+        <span class="badge" style="background:#EAF3DE;color:#3B6D11;">🤝</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('user','Vikram Shetty','v.shetty@email.com','Campaigner','👤','#FAEEDA','Mumbai · Joined yesterday','3 campaigns submitted','₹10L goal total')">
+        <div style="width:36px;height:36px;border-radius:50%;background:#FAEEDA;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#854F0B;flex-shrink:0;">VS</div>
+        <div style="flex:1;min-width:0;"><div class="admin-card-title">Vikram Shetty</div><div class="admin-card-sub">Campaigner · Mumbai · Joined 1d ago</div></div>
+        <span class="badge" style="background:#FAEEDA;color:#854F0B;">📣</span>
+      </div>
+      <div class="admin-card" ondblclick="openAdminDetail('user','Ravi Joshi','ravi.j@email.com','Patron','👤','#E1F5EE','Delhi · Joined Feb 2024','₹32,000 sponsored','5 campaigns backed')">
+        <div style="width:36px;height:36px;border-radius:50%;background:#E1F5EE;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#0F6E56;flex-shrink:0;">RJ</div>
+        <div style="flex:1;min-width:0;"><div class="admin-card-title">Ravi Joshi</div><div class="admin-card-sub">Patron · Delhi · ₹32k sponsored</div></div>
+        <span class="badge" style="background:#EAF3DE;color:#3B6D11;">🤝</span>
+      </div>
+      <div style="padding:10px 16px;text-align:center;"><button style="font-size:12px;color:var(--purple);background:transparent;border:none;cursor:pointer;font-weight:500;">Load more users →</button></div>
+      <div style="height:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: PAYMENT HISTORY
+  ══════════════════════════════ -->
+  <div class="screen" id="s-history">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-profile')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>Payment history</h2>
+    </div>
+    <div class="scroll-area">
+      <div class="slbl">CAMPAIGN</div>
+      <div style="background:var(--card);margin:0 14px 10px;border-radius:var(--radius);border:1px solid var(--border);padding:13px;display:flex;align-items:center;gap:12px;">
+        <div class="thumb" id="hist-thumb" style="background:#E1F5EE;">🌱</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--text);" id="hist-name">—</div>
+          <div style="font-size:11px;color:var(--text2);" id="hist-meta">—</div>
+        </div>
+      </div>
+      <div class="slbl">PAYMENT ENTRIES</div>
+      <div class="pay-entry">
+        <div class="pay-icon" style="background:#EAF3DE;"><i class="ti ti-check" style="color:#3B6D11;font-size:17px;"></i></div>
+        <div style="flex:1;"><div style="font-size:13px;font-weight:500;color:var(--text);">Monthly sponsorship</div><div style="font-size:11px;color:var(--text2);">15 May 2025 · UPI</div></div>
+        <div style="text-align:right;"><div style="font-size:14px;font-weight:600;color:var(--text);" id="e1">—</div><div><span class="pay-st s-paid">Paid</span></div></div>
+      </div>
+      <div class="pay-entry">
+        <div class="pay-icon" style="background:#EAF3DE;"><i class="ti ti-check" style="color:#3B6D11;font-size:17px;"></i></div>
+        <div style="flex:1;"><div style="font-size:13px;font-weight:500;color:var(--text);">Monthly sponsorship</div><div style="font-size:11px;color:var(--text2);">15 Apr 2025 · UPI</div></div>
+        <div style="text-align:right;"><div style="font-size:14px;font-weight:600;color:var(--text);" id="e2">—</div><div><span class="pay-st s-paid">Paid</span></div></div>
+      </div>
+      <div class="pay-entry">
+        <div class="pay-icon" style="background:#FCEBEB;"><i class="ti ti-x" style="color:#A32D2D;font-size:17px;"></i></div>
+        <div style="flex:1;"><div style="font-size:13px;font-weight:500;color:var(--text);">Monthly sponsorship</div><div style="font-size:11px;color:var(--text2);">15 Mar 2025 · Card declined</div></div>
+        <div style="text-align:right;"><div style="font-size:14px;font-weight:600;color:var(--text);" id="e3">—</div><div><span class="pay-st s-failed">Failed</span></div></div>
+      </div>
+      <div class="pay-entry">
+        <div class="pay-icon" style="background:#FAEEDA;"><i class="ti ti-clock" style="color:#854F0B;font-size:17px;"></i></div>
+        <div style="flex:1;"><div style="font-size:13px;font-weight:500;color:var(--text);">Monthly sponsorship</div><div style="font-size:11px;color:var(--text2);">15 Jun 2025 · Due in 3 days</div></div>
+        <div style="text-align:right;"><div style="font-size:14px;font-weight:600;color:var(--text);" id="e4">—</div><div><span class="pay-st s-pending">Due</span></div></div>
+      </div>
+      <div style="height:8px;"></div>
+    </div>
+    <div class="sticky-bottom">
+      <button class="pbtn" onclick="goScreen('s-payment')">
+        <i class="ti ti-bolt" style="font-size:15px;vertical-align:-2px;margin-right:6px;"></i>Pay now
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: PAYMENT
+  ══════════════════════════════ -->
+  <div class="screen" id="s-payment">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-history')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>Pay sponsorship</h2>
+    </div>
+    <div class="scroll-area" style="padding:16px;">
+      <div style="background:var(--card);border-radius:var(--radius);padding:15px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);">
+        <div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:3px;" id="pay-camp-name">—</div>
+          <div style="font-size:12px;color:var(--text2);">Amount due</div>
+        </div>
+        <span style="font-size:24px;font-weight:700;color:var(--text);" id="pay-amount">—</span>
+      </div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px;font-weight:600;">PAYMENT METHOD</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <div class="meth sel" id="m-upi" onclick="selM('upi')"><i class="ti ti-qrcode" style="font-size:15px;display:block;margin:0 auto 4px;"></i>UPI</div>
+        <div class="meth" id="m-card" onclick="selM('card')"><i class="ti ti-credit-card" style="font-size:15px;display:block;margin:0 auto 4px;"></i>Card</div>
+        <div class="meth" id="m-nb" onclick="selM('nb')"><i class="ti ti-building-bank" style="font-size:15px;display:block;margin:0 auto 4px;"></i>Net banking</div>
+      </div>
+      <div id="f-upi"><div style="font-size:11px;color:var(--text2);margin-bottom:5px;font-weight:500;">UPI ID</div><input class="finp" type="text" placeholder="yourname@upi"></div>
+      <div id="f-card" style="display:none;">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:5px;font-weight:500;">Card number</div>
+        <input class="finp" type="text" placeholder="1234 5678 9012 3456">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div><div style="font-size:11px;color:var(--text2);margin-bottom:5px;font-weight:500;">Expiry</div><input class="finp" type="text" placeholder="MM / YY"></div>
+          <div><div style="font-size:11px;color:var(--text2);margin-bottom:5px;font-weight:500;">CVV</div><input class="finp" type="text" placeholder="•••"></div>
+        </div>
+      </div>
+      <div id="f-nb" style="display:none;">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:5px;font-weight:500;">Select bank</div>
+        <select class="finp"><option>SBI</option><option>HDFC</option><option>ICICI</option><option>Axis</option><option>Kotak</option></select>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button style="flex:1;padding:13px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;font-size:14px;color:var(--text2);cursor:pointer;" onclick="goScreen('s-history')">Cancel</button>
+        <button style="flex:2;padding:13px;border-radius:var(--radius-sm);background:var(--purple);color:#fff;font-size:15px;font-weight:600;border:none;cursor:pointer;" onclick="doPayment()">
+          <i class="ti ti-lock" style="font-size:14px;vertical-align:-1px;margin-right:5px;"></i>Pay securely
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: PROCESSING
+  ══════════════════════════════ -->
+  <div class="screen" id="s-processing">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:40px 20px;text-align:center;">
+      <div class="spinner"></div>
+      <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;">Processing payment…</div>
+      <div style="font-size:13px;color:var(--text2);">Please do not close this screen</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       SCREEN: SUCCESS
+  ══════════════════════════════ -->
+  <div class="screen" id="s-success">
+    <div class="topbar"><h2>Payment confirmed</h2></div>
+    <div class="scroll-area" style="padding:32px 20px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;">
+      <div class="s-circle"><i class="ti ti-check" style="font-size:30px;color:#3B6D11;"></i></div>
+      <div style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:6px;">Payment successful!</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.6;" id="s-msg">Your sponsorship has been received.</div>
+      <div class="rcpt">
+        <div class="rrow"><span class="rlbl">Campaign</span><span class="rval" id="r-camp">—</span></div>
+        <div class="rrow"><span class="rlbl">Amount paid</span><span class="rval" id="r-amt">—</span></div>
+        <div class="rrow"><span class="rlbl">Date &amp; time</span><span class="rval" id="r-date">—</span></div>
+        <div class="rrow"><span class="rlbl">Transaction ID</span><span class="rval" id="r-txn">—</span></div>
+        <div class="rrow"><span class="rlbl">Status</span><span class="rval" style="color:#3B6D11;">Successful ✓</span></div>
+      </div>
+      <button class="pbtn" onclick="goScreen('s-history')">Back to payment history</button>
+    </div>
+  </div>
+  <!-- ══════════════════════════════
+       SCREEN: ABOUT
+  ══════════════════════════════ -->
+  <div class="screen" id="s-about">
+    <div class="topbar">
+      <div class="back-btn" onclick="goScreen('s-main')" title="Back"><i class="ti ti-arrow-left" style="font-size:17px;"></i></div>
+      <h2>About Crowd Force</h2>
+    </div>
+    <div class="scroll-area" style="padding:20px 18px;">
+      <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:20px;">
+        <div style="width:64px;height:64px;border-radius:20px;background:var(--purple-light);display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+          <img src="crowd_force_icon.png" style="width:36px;height:36px;">
+        </div>
+        <div style="font-size:20px;font-weight:700;color:var(--text);">Crowd Force</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px;">Crowdfunding for changemakers</div>
+      </div>
+      <div style="background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px;">What is Crowd Force?</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.7;">Crowd Force is a community-driven crowdfunding platform that connects passionate campaigners with patrons who want to support meaningful projects. From sustainability and education to arts and health, Crowd Force helps bring ideas to life.</div>
+      </div>
+      <div style="background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px;">How it works</div>
+        <div style="display:flex;gap:10px;margin-bottom:8px;">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--purple-light);color:var(--purple);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">1</div>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">Start a campaign</div><div style="font-size:11px;color:var(--text2);">Share your idea, set a goal, and offer rewards.</div></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:8px;">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--purple-light);color:var(--purple);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">2</div>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">Spread the word</div><div style="font-size:11px;color:var(--text2);">Share your campaign with your network and beyond.</div></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--purple-light);color:var(--purple);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">3</div>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">Get funded</div><div style="font-size:11px;color:var(--text2);">Receive pledges, deliver rewards, and make an impact.</div></div>
+        </div>
+      </div>
+      <div style="background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px;">Roles</div>
+        <div style="display:flex;gap:10px;margin-bottom:6px;">
+          <span style="font-size:18px;">🤝</span>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">Patron</div><div style="font-size:11px;color:var(--text2);">Discover and sponsor campaigns you believe in.</div></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:6px;">
+          <span style="font-size:18px;">📣</span>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">Campaigner</div><div style="font-size:11px;color:var(--text2);">Create and manage your own fundraising campaigns.</div></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <span style="font-size:18px;">🛡️</span>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">Administrator</div><div style="font-size:11px;color:var(--text2);">Review, manage, and maintain platform integrity.</div></div>
+        </div>
+      </div>
+      <div style="background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px;">Terms &amp; Conditions</div>
+        <div style="font-size:11px;color:var(--text2);line-height:1.7;margin-bottom:8px;">By using Crowd Force, you agree to the following terms. All patrons and campaigners must be at least 18 years of age. Campaigners are solely responsible for the accuracy of their campaign content and the fulfillment of rewards promised. Crowd Force acts as a payment facilitator only and does not guarantee campaign success or reward delivery.</div>
+        <div style="font-size:11px;color:var(--text2);line-height:1.7;margin-bottom:8px;">All pledges are final unless the campaign fails to reach its goal, in which case funds are fully refunded. Crowd Force charges a 5% platform fee on all successfully raised funds. Campaigners may receive payouts only after the campaign ends and applicable holding periods have elapsed.</div>
+        <div style="font-size:11px;color:var(--text2);line-height:1.7;margin-bottom:4px;">Crowd Force reserves the right to remove any campaign that violates our policies, including but not limited to fraudulent activity, misleading claims, or prohibited content. Users found violating these terms may be permanently banned from the platform.</div>
+      </div>
+      <div style="text-align:center;padding:10px 0 20px;">
+        <div style="font-size:11px;color:var(--text3);">Version 1.0 · Made with ❤️</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout confirm overlay -->
+  <div id="logout-confirm-overlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center;z-index:200;border-radius:32px;">
+    <div style="background:var(--card);border-radius:var(--radius);padding:22px 20px;width:80%;text-align:center;">
+      <div style="width:46px;height:46px;border-radius:50%;background:#FCEBEB;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+        <i class="ti ti-logout" style="font-size:22px;color:#A32D2D;"></i>
+      </div>
+      <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Log out?</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:18px;">You'll need to sign in again to access your dashboard.</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-secondary" style="flex:1;" onclick="cancelLogout()">Cancel</button>
+        <button style="flex:1;padding:12px;border-radius:var(--radius-sm);background:#A32D2D;color:#fff;font-size:14px;font-weight:600;border:none;cursor:pointer;" onclick="logout()">Log out</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end .phone -->
+
+<div class="toast" id="toast">Added to your sponsorships!</div>
+
+<script>
+var curCamp='', curAmt='', selectedRole='patron', isLoggedIn=false;
+var ALL=['s-main','s-explore','s-login','s-profile','s-patron-detail','s-campaigner','s-campaigner-detail','s-admin','s-admin-detail','s-admin-campaigns','s-admin-users','s-new-campaign','s-edit-campaign','s-analytics','s-about','s-history','s-payment','s-processing','s-success'];
+
+// ── Campaign data ──────────────────────────────────────────────
+var allCampaignsArray = [
+  // Sustainability
+  { cat:'Sustainability', title:'Urban Rooftop Farm Network', by:'GreenRoots Collective', emoji:'🌱', bg:'#E1F5EE', bar:'#1D9E75', pct:73, days:18, raised:'₹3.6L', badge:'b-active', badgeTxt:'Active', amt:'₹2,000', start:'12 Apr 2025', end:'10 Jul 2025', goal:'₹5L', patrons:124 },
+  { cat:'Sustainability', title:'Solar Microgrids for Off-Grid Villages', by:'SunGrid India', emoji:'⚡', bg:'#E8F7FF', bar:'#0EA5E9', pct:58, days:27, raised:'₹2.9L', badge:'b-active', badgeTxt:'Active', amt:'₹3,500', start:'3 May 2025', end:'1 Aug 2025', patrons:87 },
+  { cat:'Sustainability', title:'Mangrove Restoration – Sundarbans', by:'CoastalCare Foundation', emoji:'🌊', bg:'#E0F4F4', bar:'#0E9090', pct:41, days:50, raised:'₹2.0L', badge:'b-new', badgeTxt:'New', amt:'₹2,500', start:'11 May 2025', end:'9 Aug 2025', patrons:42 },
+  { cat:'Sustainability', title:'Zero-Waste Marketplace – Bengaluru', by:'GreenCart Collective', emoji:'♻️', bg:'#EDF9E9', bar:'#3A8D2F', pct:67, days:12, raised:'₹3.3L', badge:'b-active', badgeTxt:'Active', amt:'₹1,500', start:'22 May 2025', end:'20 Aug 2025', patrons:98 },
+  // Arts
+  { cat:'Arts', title:'Independent Music Studio – Chennai', by:'Shruti Recordings', emoji:'🎵', bg:'#EEEDFE', bar:'#7F77DD', pct:51, days:34, raised:'₹2.5L', badge:'b-active', badgeTxt:'Active', amt:'₹5,000', start:'17 Mar 2025', end:'15 Jun 2025', patrons:66 },
+  { cat:'Arts', title:'Street Art Murals – Old Delhi', by:'ArtWalk Foundation', emoji:'🎨', bg:'#FFF0E6', bar:'#E2651A', pct:38, days:40, raised:'₹1.9L', badge:'b-new', badgeTxt:'New', amt:'₹1,000', start:'2 Apr 2025', end:'31 May 2025', patrons:31 },
+  { cat:'Arts', title:'Puppet Theatre Revival – Rajasthan', by:'KathPutli Guild', emoji:'🎭', bg:'#FEF0F5', bar:'#C0386A', pct:82, days:7, raised:'₹4.1L', badge:'b-end', badgeTxt:'Ending soon', amt:'₹2,000', start:'20 Feb 2025', end:'21 May 2025', patrons:112 },
+  { cat:'Arts', title:'Documentary Film on Tribal Crafts', by:'Framestory India', emoji:'🎬', bg:'#F5F0FE', bar:'#8B3FC5', pct:29, days:55, raised:'₹1.4L', badge:'b-new', badgeTxt:'New', amt:'₹3,000', start:'10 Apr 2025', end:'8 Jun 2025', patrons:38 },
+  // Education
+  { cat:'Education', title:'Village Library Project – Tamil Nadu', by:'Padhega India', emoji:'📚', bg:'#FAEEDA', bar:'#BA7517', pct:88, days:6, raised:'₹4.4L', badge:'b-end', badgeTxt:'Ending soon', amt:'₹1,500', start:'1 Mar 2025', end:'29 May 2025', goal:'₹5L', patrons:201 },
+  { cat:'Education', title:'Coding Bootcamp for Rural Girls', by:'TechSakhi', emoji:'💻', bg:'#E6F1FB', bar:'#1F6FB2', pct:44, days:30, raised:'₹2.2L', badge:'b-active', badgeTxt:'Active', amt:'₹2,500', start:'15 Apr 2025', end:'14 Jul 2025', patrons:55 },
+  { cat:'Education', title:'STEM Lab for Government Schools', by:'SciKids NGO', emoji:'🔬', bg:'#EEFAF0', bar:'#2E8B57', pct:61, days:20, raised:'₹3.0L', badge:'b-active', badgeTxt:'Active', amt:'₹4,000', start:'5 May 2025', end:'3 Aug 2025', patrons:73 },
+  { cat:'Education', title:'Scholarship Fund for Dalit Students', by:'Samta Education Trust', emoji:'🎓', bg:'#FFF8EC', bar:'#B87000', pct:35, days:45, raised:'₹1.7L', badge:'b-new', badgeTxt:'New', amt:'₹1,000', start:'20 Mar 2025', end:'18 Jun 2025', patrons:29 },
+  // Technology
+  { cat:'Technology', title:'AI Toolkit for Rural NGOs', by:'DevForGood', emoji:'🤖', bg:'#E6F1FB', bar:'#378ADD', pct:22, days:45, raised:'₹1.1L', badge:'b-new', badgeTxt:'New', amt:'₹3,000', start:'1 Apr 2025', end:'30 Jun 2025', patrons:18 },
+  { cat:'Technology', title:'Open Source Crop Monitor App', by:'AgriTech Labs', emoji:'📡', bg:'#EEFAF0', bar:'#1B8C5E', pct:56, days:25, raised:'₹2.8L', badge:'b-active', badgeTxt:'Active', amt:'₹2,000', start:'22 Apr 2025', end:'21 Jul 2025', patrons:65 },
+  { cat:'Technology', title:'Assistive Device for Visually Impaired', by:'SenseAid', emoji:'👁️', bg:'#F0F4FF', bar:'#4353C8', pct:70, days:15, raised:'₹3.5L', badge:'b-active', badgeTxt:'Active', amt:'₹5,000', start:'10 Mar 2025', end:'8 Jun 2025', patrons:91 },
+  // Community
+  { cat:'Community', title:'Clean Water Wells – Rajasthan', by:'Jal Jeevan Foundation', emoji:'💧', bg:'#FCEBEB', bar:'#E24B4A', pct:64, days:22, raised:'₹3.2L', badge:'b-active', badgeTxt:'Active', amt:'₹2,500', start:'8 Apr 2025', end:'7 Jul 2025', patrons:88 },
+  { cat:'Community', title:'Women\'s Self-Help Cooperative – Bihar', by:'Shakti Samiti', emoji:'🤝', bg:'#FDE9F4', bar:'#B83090', pct:77, days:10, raised:'₹3.8L', badge:'b-active', badgeTxt:'Active', amt:'₹1,500', start:'14 Mar 2025', end:'12 Jun 2025', patrons:104 },
+  { cat:'Community', title:'Community Kitchen – Slum Rehabilitation', by:'Anna Daan Trust', emoji:'🍱', bg:'#FFF4E5', bar:'#C07800', pct:90, days:4, raised:'₹4.5L', badge:'b-end', badgeTxt:'Ending soon', amt:'₹500', start:'25 Feb 2025', end:'26 May 2025', patrons:156 },
+  // Health
+  { cat:'Health', title:'Mobile Health Clinic – Northeast India', by:'CureReach', emoji:'🏥', bg:'#FDF3FE', bar:'#A855C8', pct:35, days:60, raised:'₹1.75L', badge:'b-new', badgeTxt:'New', amt:'₹4,000', start:'1 May 2025', end:'30 Jul 2025', patrons:23 },
+  { cat:'Health', title:'Mental Health App for Teens', by:'MindSpace India', emoji:'🧠', bg:'#EEF5FF', bar:'#3B6DD8', pct:48, days:38, raised:'₹2.4L', badge:'b-active', badgeTxt:'Active', amt:'₹2,000', start:'20 Mar 2025', end:'18 Jun 2025', patrons:47 },
+  { cat:'Health', title:'Affordable Cancer Screening Camp', by:'Aarogya Foundation', emoji:'🩺', bg:'#FEF0F0', bar:'#D63535', pct:19, days:60, raised:'₹0.9L', badge:'b-new', badgeTxt:'New', amt:'₹3,000', start:'10 May 2025', end:'8 Aug 2025', patrons:15 },
+  // Animal
+  { cat:'Animal', title:'Stray Dog Rescue & Shelter – Mumbai', by:'PawCare India', emoji:'🐕', bg:'#FFF5E5', bar:'#D07A10', pct:54, days:28, raised:'₹2.7L', badge:'b-active', badgeTxt:'Active', amt:'₹1,000', start:'5 Apr 2025', end:'3 Jul 2025', patrons:71 },
+  { cat:'Animal', title:'Elephant Sanctuary Expansion – Kerala', by:'WildTrust', emoji:'🐘', bg:'#EAF5EA', bar:'#2E7D32', pct:81, days:8, raised:'₹4.0L', badge:'b-end', badgeTxt:'Ending soon', amt:'₹5,000', start:'12 Mar 2025', end:'10 Jun 2025', patrons:134 },
+  { cat:'Animal', title:'Turtle Nesting Beach Protection', by:'Sea Saviours', emoji:'🐢', bg:'#E0F7F4', bar:'#00897B', pct:33, days:50, raised:'₹1.6L', badge:'b-new', badgeTxt:'New', amt:'₹2,000', start:'20 Apr 2025', end:'19 Jul 2025', patrons:36 },
+  // Sports
+  { cat:'Sports', title:'Para-Athletics Training Camp – Pune', by:'AbilityFirst', emoji:'🏅', bg:'#FFF8EC', bar:'#E09000', pct:62, days:20, raised:'₹3.1L', badge:'b-active', badgeTxt:'Active', amt:'₹2,500', start:'1 Apr 2025', end:'30 Jun 2025', patrons:83 },
+  { cat:'Sports', title:'Rural Girls Football Academy', by:'Goal India', emoji:'⚽', bg:'#E8F9E8', bar:'#2D8B2D', pct:46, days:35, raised:'₹2.3L', badge:'b-active', badgeTxt:'Active', amt:'₹1,500', start:'15 Mar 2025', end:'13 Jun 2025', patrons:59 },
+  { cat:'Sports', title:'Kabaddi Training Centre – Haryana', by:'KhelKud Trust', emoji:'🤸', bg:'#FEF0E6', bar:'#D0520A', pct:27, days:55, raised:'₹1.3L', badge:'b-new', badgeTxt:'New', amt:'₹2,000', start:'5 May 2025', end:'3 Aug 2025', patrons:22 },
+  // Draft
+  { cat:'Sustainability', title:'Compost Bins for Apartments', by:'Selvam', emoji:'🪴', bg:'#EEFAF0', bar:'#2E8B57', pct:0, days:0, raised:'₹0', badge:'b-draft', badgeTxt:'Draft', amt:'₹2,000', start:'1 May 2025', end:'30 Aug 2025', goal:'₹2L', patrons:0 },
+];
+
+var allCampaigns = {};
+var currentCat = 'All';
+
+function getCampaignById(id){ return allCampaigns[id]; }
+
+function getCampaignByTitle(t){ return Object.values(allCampaigns).filter(function(c){ return c.title===t; })[0]; }
+
+function generateCampaignIds() {
+  allCampaignsArray.forEach((campaign, index) => {
+    const byInitials = campaign.by.split(' ').map(n => n[0]).join('').toUpperCase();
+    const datePart = '250630';
+    const timePart = String(index).padStart(2, '0') + '0000';
+    campaign.campaignId = `${byInitials}#${datePart}#${timePart}`;
+    allCampaigns[campaign.campaignId] = campaign;
+  });
+}
+
+// ── Patron backing data ─────────────────────────────────────────
+var patronBackingCards = { active: [], completed: [], wishlist: [] };
+
+function initPatronBacking() {
+  patronBackingCards = {
+    active: ['GC#250630#000000','SR#250630#040000','PI#250630#080000','SI#250630#010000'],
+    completed: ['JJF#250630#150000','D#250630#120000'],
+    wishlist: ['W#250630#220000']
+  };
+}
+
+function getPatronBacking(tab){
+  return patronBackingCards[tab] || [];
+}
+
+generateCampaignIds();
+var CAMPAIGNS = Object.values(allCampaigns);
+initPatronBacking();
+initCampaignerCards();
+// Remove the temporary array after populating allCampaigns
+var allCampaignsArray = null;
+
+// Start of card validation script
+function validateCampaigns(campaigns) {
+  const issues = [];
+
+  function validateField(campaign, fieldName, type, validator) {
+    const value = campaign[fieldName];
+    if (value === undefined || value === null || value === '') {
+      issues.push(`Campaign "${campaign.title}" - Missing required field: ${fieldName}`);
+      return false;
+    }
+    if (validator && !validator(value)) {
+      issues.push(`Campaign "${campaign.title}" - Invalid value for ${fieldName}: ${value} (expected ${type})`);
+      return false;
+    }
+    return true;
+  }
+
+  function isNumeric(value) {
+    return typeof value === 'number' && !isNaN(value) && value >= 0;
+  }
+
+  function isCurrency(value) {
+    return typeof value === 'string' && /^₹([0-9,]+(\.[0-9]{1,2})?|(\d+(\.\d+)?L))$/.test(value);
+  }
+
+  function isDateString(value) {
+    return typeof value === 'string' && !isNaN(new Date(value));
+  }
+
+  campaigns.forEach(campaign => {
+    // Check mandatory fields
+    validateField(campaign, 'cat', 'string');
+    validateField(campaign, 'title', 'string');
+    validateField(campaign, 'by', 'string');
+    validateField(campaign, 'emoji', 'string');
+    validateField(campaign, 'bg', 'string');
+    validateField(campaign, 'bar', 'string');
+    validateField(campaign, 'pct', 'number', isNumeric);
+    validateField(campaign, 'days', 'number', isNumeric);
+    validateField(campaign, 'raised', 'string', isCurrency);
+    validateField(campaign, 'badge', 'string');
+    validateField(campaign, 'badgeTxt', 'string');
+    validateField(campaign, 'start', 'string', isDateString);
+    validateField(campaign, 'end', 'string', isDateString);
+
+    // Check optional fields if present
+    if (campaign.goal !== undefined) {
+      validateField(campaign, 'goal', 'string', isCurrency);
+    }
+    if (campaign.patrons !== undefined) {
+      validateField(campaign, 'patrons', 'number', isNumeric);
+    }
+
+    // Check consistency of badgeTxt with badge class
+    if (campaign.badge && campaign.badgeTxt) {
+      if (campaign.badge === 'b-active' && campaign.badgeTxt !== 'Active') {
+        issues.push(`Campaign "${campaign.title}" - Inconsistent badge: badge is 'b-active' but badgeTxt is '${campaign.badgeTxt}'`);
+      } else if (campaign.badge === 'b-end' && campaign.badgeTxt !== 'Ending soon') {
+        issues.push(`Campaign "${campaign.title}" - Inconsistent badge: badge is 'b-end' but badgeTxt is '${campaign.badgeTxt}'`);
+      } else if (campaign.badge === 'b-new' && campaign.badgeTxt !== 'New') {
+        issues.push(`Campaign "${campaign.title}" - Inconsistent badge: badge is 'b-new' but badgeTxt is '${campaign.badgeTxt}'`);
+      } else if (campaign.badge === 'b-draft' && campaign.badgeTxt !== 'Draft') {
+        issues.push(`Campaign "${campaign.title}" - Inconsistent badge: badge is 'b-draft' but badgeTxt is '${campaign.badgeTxt}'`);
+      }
+    }
+
+    // Check consistency of days and badgeTxt for 'Ending soon'
+    if (campaign.badgeTxt === 'Ending soon' && campaign.days > 10) { // Assuming "Ending soon" means <= 10 days left
+      issues.push(`Campaign "${campaign.title}" - Inconsistent status: badgeTxt is 'Ending soon' but days left is ${campaign.days}`);
+    }
+  });
+
+  return issues;
+}
+
+const validationIssues = validateCampaigns(Object.values(allCampaigns));
+
+if (validationIssues.length === 0) {
+  console.log('All campaign cards are OK!');
+} else {
+  console.warn('Found issues in campaign cards:');
+  validationIssues.forEach(issue => console.error(issue));
+}
+// End of card validation script
+
+
+function buildPatronCard(campaignId) {
+  var c = getCampaignById(campaignId);
+  if(!c) return '';
+  var isSaved = patronBackingCards.wishlist.indexOf(campaignId) > -1;
+  var isDone = patronBackingCards.completed.indexOf(campaignId) > -1;
+  var badgeTxt = isDone ? 'Delivered' : c.badgeTxt;
+  var html='<div class="scamp-card" ondblclick="openPatronDetail(\''+c.campaignId+'\',\''+c.cat+'\',\''+c.emoji+'\',\''+c.bg+'\',\''+c.bar+'\',\''+c.pct+'\',\''+c.days+'\',\''+c.amt+'\',\''+(isSaved?'Pending':'')+'\',\''+badgeTxt+'\',\''+(isSaved?'Saved':'')+'\',\''+(isSaved?'—':'')+'\')" onclick="goHistory(\''+c.campaignId+'\',\''+c.pct+'\',\''+c.days+' days left\',\''+c.bg+'\',\''+c.emoji+'\',\''+c.amt+'\')">';
+  html+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">';
+  html+='<div class="thumb" style="background:'+c.bg+';">'+c.emoji+'</div>';
+  html+='<div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--text);">'+c.title+'</div><div style="font-size:11px;color:var(--text2);">'+c.cat+' · '+c.by+'</div></div>';
+  html+=badgeTxt==='Active'?'<span class="badge b-active">Active</span>':(badgeTxt==='Ending soon'?'<span class="badge b-end">Ending soon</span>':(isDone?'<span class="badge" style="background:#E6F1FB;color:#185FA5;">Done</span>':'<span class="badge" style="background:var(--bg2);color:var(--text2);">Saved</span>'));
+  html+='</div>';
+  html+='<div class="prog-wrap"><div class="prog-bar" style="width:'+c.pct+'%;background:'+c.bar+';"></div></div>';
+  html+='<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:11px;color:var(--text2);">'+c.pct+'% · '+c.days+' days left · 📅 '+c.start+'</span><span style="font-size:11px;color:var(--text2);">'+(isSaved?'Not yet sponsored':'You gave <strong style="color:var(--text);">'+c.amt+'</strong>')+'</span></div>';
+  if(isSaved) {
+    html+='<div style="display:flex;gap:7px;">';
+    html+='<button class="act-btn primary" style="font-size:12px;padding:7px;" onclick="sponsorCard(\''+c.campaignId+'\',\'₹5,000\',\''+c.pct+'\',\''+c.days+' days left\',\''+c.bg+'\',\''+c.emoji+'\')"><i class="ti ti-plus" style="font-size:12px;"></i> Sponsor now</button>';
+    html+='<button class="act-btn" style="font-size:12px;padding:7px;"><i class="ti ti-trash" style="font-size:12px;"></i> Remove</button>';
+    html+='</div>';
+  } else {
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;">';
+    html+='<span class="reward-tag"><i class="ti ti-gift" style="font-size:10px;vertical-align:-1px;"></i> '+(isDone?'Delivered':(c.amt || 'Sponsor'))+'</span>';
+    if(isDone) html+='<span class="reward-tag" style="background:#EAF3DE;color:#3B6D11;"><i class="ti ti-check" style="font-size:10px;vertical-align:-1px;"></i> Reward delivered</span>';
+    else html+='<span style="font-size:9px;color:var(--text3);">double-tap for details ↗</span>';
+    html+='</div>';
+  }
+  html+='</div>';
+  return html;
+}
+
+function renderPatronTab(tab){
+  var list = getPatronBacking(tab);
+  var el = document.getElementById('patron-'+tab);
+  var html='<div class="slbl">'+(tab==='active'?'DOUBLE-TAP A CARD TO SEE FULL DETAILS':(tab==='completed'?'COMPLETED SPONSORSHIPS':'SAVED FOR LATER'))+'</div>';
+  list.forEach(function(id){ html+=buildPatronCard(id); });
+  if (!list.length) html += '<div style="text-align:center;padding:30px;color:var(--text2);font-size:13px;">No ' + tab + ' campaigns</div>';
+  html+='<div style="height:14px;"></div>';
+  el.innerHTML=html;
+  ['active','completed','wishlist'].forEach(function(t){
+    var c = document.getElementById('patron-count-'+t);
+    if (c) c.textContent = '('+getPatronBacking(t).length+')';
+  });
+  var bc = document.getElementById('patron-backed-count');
+  var sc = document.getElementById('patron-successful-count');
+  if (bc) bc.textContent = getPatronBacking('active').length + getPatronBacking('completed').length;
+  if (sc) sc.textContent = getPatronBacking('completed').length;
+}
+
+// ── Campaigner dashboard ────────────────────────────────────────
+function initCampaignerCards() {
+  campaignerCards = ['GC#250630#000000','PI#250630#080000','S#250630#270000'];
+}
+
+function buildCampaignerCard(campaignId) {
+  var c = getCampaignById(campaignId);
+  if (!c) return '';
+  var isDraft = c.badgeTxt === 'Draft';
+  var goal = c.goal || c.raised;
+  var statusTxt = c.badgeTxt === 'Active' ? 'Live' : (c.badgeTxt === 'Ending soon' ? 'Ending' : c.badgeTxt);
+  var html = '<div style="background:var(--card);margin:0 14px 10px;border-radius:var(--radius);border:1px solid var(--border);padding:14px;cursor:pointer;'+(isDraft?'opacity:.7;':'')+'" data-campaign-id="' + c.campaignId + '" ondblclick="openCampaignerDetail(\''+c.title.replace(/'/g,"\\'")+'\',\''+statusTxt+'\',\''+c.cat+'\',\''+c.emoji+'\',\''+c.bg+'\',\''+c.bar+'\',\''+c.pct+'\',\''+c.raised+'\',\''+goal+'\',\''+(c.days>0?c.days+' days\'':'Not started\'')+',\''+c.patrons+'\',\''+(isDraft?'Draft':c.start)+'\')">';
+  html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">';
+  html += '<div style="font-size:24px;">'+c.emoji+'</div>';
+  html += '<div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--text);">'+c.title+'</div><div style="font-size:11px;color:var(--text2);">'+(isDraft?'Saved as draft · not published':'Started '+c.start)+'</div></div>';
+  html += isDraft ? '<span class="badge" style="background:var(--bg2);color:var(--text2);">Draft</span>' : '<span class="badge '+(c.badgeTxt==='Ending soon'?'b-end':'b-active')+'">'+statusTxt+'</span>';
+  html += '</div>';
+  if (!isDraft) {
+    html += '<div class="prog-wrap"><div class="prog-bar" style="width:'+c.pct+'%;background:'+c.bar+';"></div></div>';
+    html += '<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:11px;color:var(--text2);">'+c.raised+' of '+goal+' · '+c.pct+'%</span><span style="font-size:11px;color:var(--text2);">'+c.days+' days left</span></div>';
+  }
+  html += '<div class="dbl-hint" style="margin-bottom:8px;">ID: '+c.campaignId+' · double-tap card for full details</div>';
+  html += '<div style="display:flex;gap:7px;">';
+  html += '<button style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;font-size:12px;color:var(--text2);cursor:pointer;" onclick="goScreen(\''+(isDraft?'s-new-campaign':'s-edit-campaign')+'\')">'+(isDraft?'Continue editing':'Edit')+'</button>';
+  html += '<button style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;font-size:12px;color:var(--text2);cursor:pointer;" onclick="goScreen(\'s-analytics\')">Analytics</button>';
+  html += '<button style="flex:1;padding:8px;border-radius:8px;background:var(--purple);color:#fff;font-size:12px;border:none;cursor:pointer;" onclick="'+(isDraft?"showToast('Campaign published!')":"showToast('Update posted!')")+'">'+(isDraft?'Publish':'Updates')+'</button>';
+  html += '</div></div>';
+  return html;
+}
+
+function renderCampaignerDashboard() {
+  var container = document.getElementById('campaigner-cards');
+  if (!container) return;
+  var html = '';
+  campaignerCards.forEach(function(t){ html += buildCampaignerCard(t); });
+  if (!html) html += '<div style="text-align:center;padding:30px;color:var(--text2);font-size:13px;">No campaigns yet</div>';
+  container.innerHTML = html;
+  // Update stats
+  var live = 0, totalRaised = 0, totalPatrons = 0;
+  campaignerCards.forEach(function(id){
+    var c = getCampaignById(id);
+    if (!c) return;
+    if (c.badgeTxt === 'Active' || c.badgeTxt === 'Ending soon') live++;
+    var r = parseFloat((c.raised || '₹0').replace(/[₹L,]/g,''));
+    totalRaised += isNaN(r) ? 0 : r;
+    totalPatrons += c.patrons || 0;
+  });
+  var lc = document.getElementById('camp-live');
+  var rc = document.getElementById('camp-raised');
+  var pc = document.getElementById('camp-patrons');
+  if (lc) lc.textContent = live;
+  if (rc) rc.textContent = '₹' + totalRaised + 'L';
+  if (pc) pc.textContent = totalPatrons;
+}
+
+function patronTab(name, el) {
+  renderPatronTab(name);
+  ['active','completed','wishlist'].forEach(function(t){
+    document.getElementById('patron-'+t).style.display = (t === name) ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab-bar .tab').forEach(function(t){ t.classList.remove('active'); });
+  el.classList.add('active');
+}
+
+function buildCardHTML(c) {
+  var html = '<div class="camp-card" data-campaign-id="' + c.campaignId + '">';
+  html += '<div class="card-banner" style="background:' + c.bg + ';">' + c.emoji + '</div>';
+  html += '<div class="card-body">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px;">';
+  html += '<div class="card-title">' + c.title + '</div>';
+  html += '<span class="badge ' + c.badge + '">' + c.badgeTxt + '</span>';
+  html += '</div>';
+  html += '<div class="card-cat">' + c.cat + ' · ' + c.by + '</div>';
+  html += '<div class="prog-wrap"><div class="prog-bar" style="width:' + c.pct + '%;background:' + c.bar + ';"></div></div>';
+  html += '<div class="card-foot"><span style="font-size:11px;color:var(--text2);">' + c.pct + '% funded · ' + c.days + ' days left</span><span style="font-size:12px;font-weight:600;">' + c.raised + ' raised</span></div>';
+  html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:10px;padding:0 1px;"><span>📅 ' + c.start + '</span><span>ID: ' + c.campaignId + '</span></div>';
+  html += '<div class="card-actions">';
+  var sc = "sponsorCard('" + c.title.replace(/'/g,"\\'") + "','" + c.amt + "','" + c.pct + "','" + c.days + " days left','" + c.bg + "','" + c.emoji + "')";
+  html += '<button class="act-btn primary" onclick="' + sc + '"><i class="ti ti-plus" style="font-size:13px;"></i> Sponsor</button>';
+  html += '<button class="act-btn"><i class="ti ti-share" style="font-size:13px;"></i> Share</button>';
+  html += '</div></div></div>';
+  return html;
+}
+
+function renderCards(cat) {
+  var q = (document.getElementById('main-search').value || '').trim().toLowerCase();
+  var list = (cat === 'All' ? CAMPAIGNS : CAMPAIGNS.filter(function(c){ return c.cat === cat; })).filter(function(c){ return c.badgeTxt !== 'Draft'; });
+  if (q) {
+    list = list.filter(function(c) {
+      return c.title.toLowerCase().indexOf(q) > -1 ||
+             c.by.toLowerCase().indexOf(q) > -1 ||
+             c.cat.toLowerCase().indexOf(q) > -1;
+    });
+  }
+  var container = document.getElementById('cards-container');
+  var label = document.getElementById('cat-label');
+  var count = document.getElementById('cat-count');
+  label.textContent = cat === 'All' ? 'All campaigns' : cat + ' campaigns';
+  count.textContent = list.length + ' campaign' + (list.length !== 1 ? 's' : '');
+  container.scrollTop = 0;
+  var html = '';
+  list.forEach(function(c) { html += buildCardHTML(c); });
+  html += '<div style="height:14px;"></div>';
+  container.innerHTML = html;
+}
+
+function filterCat(cat, el) {
+  currentCat = cat;
+  document.querySelectorAll('#filter-row .chip').forEach(function(c){ c.classList.remove('sel'); });
+  el.classList.add('sel');
+  renderCards(cat);
+}
+
+function renderExplore() {
+  var q = (document.getElementById('explore-search').value || '').trim().toLowerCase();
+  var list = (!q ? CAMPAIGNS : CAMPAIGNS.filter(function(c) {
+    return c.title.toLowerCase().indexOf(q) > -1 ||
+           c.by.toLowerCase().indexOf(q) > -1 ||
+           c.cat.toLowerCase().indexOf(q) > -1;
+  })).filter(function(c){ return c.badgeTxt !== 'Draft'; });
+  var container = document.getElementById('explore-container');
+  var count = document.getElementById('explore-count');
+  count.textContent = list.length + ' result' + (list.length !== 1 ? 's' : '');
+  var html = '';
+  if (list.length === 0) {
+    html = '<div style="text-align:center;padding:50px 20px;color:var(--text2);">' +
+      '<i class="ti ti-search-off" style="font-size:32px;color:var(--text3);display:block;margin-bottom:10px;"></i>' +
+      '<div style="font-size:13px;">No campaigns match "' + q + '"</div></div>';
+  } else {
+    list.forEach(function(c) { html += buildCardHTML(c); });
+  }
+  html += '<div style="height:14px;"></div>';
+  container.innerHTML = html;
+}
+
+function goScreen(id){
+  ALL.forEach(function(s){
+    var el=document.getElementById(s);
+    el.style.display='none';
+    el.classList.remove('active');
+  });
+  var el=document.getElementById(id);
+  el.style.display='flex';
+  el.classList.add('active');
+  if (id==='s-profile' && selectedRole==='patron') renderPatronTab('active');
+  if (id==='s-campaigner' && selectedRole==='campaigner') renderCampaignerDashboard();
+  if (id==='s-admin-campaigns') renderAdminCampaigns(curAdminFilter);
+}
+
+// live clock
+function updateClock(){
+  var now=new Date();
+  var h=now.getHours(), m=now.getMinutes();
+  document.getElementById('clock').textContent=(h%12||12)+':'+(m<10?'0':'')+m;
+}
+// roles
+var roleMeta = { patron:{icon:'🤝',lbl:'Patron'}, campaigner:{icon:'📣',lbl:'Campaigner'}, admin:{icon:'🛡️',lbl:'Administrator'} };
+function selRole(r){
+  selectedRole=r;
+  var badge=document.getElementById('login-role-badge');
+  if(badge) badge.textContent=roleMeta[r].icon+' '+roleMeta[r].lbl;
+}
+
+updateClock(); setInterval(updateClock,1000);
+renderCards('All');
+renderExplore();
+selRole('patron');
+
+// dropdown
+function toggleMenu(){ document.getElementById('dropdown').classList.toggle('open'); }
+function closeMenu(){ document.getElementById('dropdown').classList.remove('open'); }
+document.addEventListener('click',function(e){ if(!e.target.closest('.dropdown-wrap')) closeMenu(); });
+
+function loginAs(){
+  isLoggedIn = true;
+  if(selectedRole==='admin') goScreen('s-admin');
+  else if(selectedRole==='campaigner') goScreen('s-campaigner');
+  else goScreen('s-profile');
+}
+
+function confirmLogout(){
+  document.getElementById('logout-confirm-overlay').style.display = 'flex';
+}
+
+function cancelLogout(){
+  document.getElementById('logout-confirm-overlay').style.display = 'none';
+}
+
+function logout(){
+  document.getElementById('logout-confirm-overlay').style.display = 'none';
+  isLoggedIn = false;
+  selectedRole = 'patron';
+  showToast('You have been logged out');
+  goScreen('s-main');
+}
+
+// create button handler
+function handleCreateClick(){
+  if (isLoggedIn && selectedRole === 'campaigner') {
+    goScreen('s-new-campaign');
+  } else {
+    selRole('campaigner');
+    goScreen('s-login');
+  }
+}
+
+// sponsor from main page
+function sponsorCard(name,amt,pct,meta,bg,icon){
+  curCamp=name; curAmt=amt;
+  setHistoryData(name,pct,meta,bg,icon,amt);
+  var t=document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); goScreen('s-profile'); }, 1400);
+}
+
+function setHistoryData(name,pct,meta,bg,icon,amt){
+  curCamp=name; curAmt=amt;
+  document.getElementById('hist-name').textContent=name;
+  document.getElementById('hist-meta').textContent=pct+'% funded · '+meta;
+  document.getElementById('hist-thumb').textContent=icon;
+  document.getElementById('hist-thumb').style.background=bg;
+  document.getElementById('pay-camp-name').textContent=name;
+  document.getElementById('pay-amount').textContent=amt;
+  ['e1','e2','e3','e4'].forEach(function(e){ document.getElementById(e).textContent=amt; });
+}
+
+function goHistory(name,pct,meta,bg,icon,amt){
+  setHistoryData(name,pct,meta,bg,icon,amt);
+  goScreen('s-history');
+}
+
+// payment method switcher
+function selM(m){
+  ['upi','card','nb'].forEach(function(k){
+    document.getElementById('m-'+k).className='meth'+(k===m?' sel':'');
+    document.getElementById('f-'+k).style.display=k===m?'block':'none';
+  });
+}
+
+// payment flow
+function doPayment(){
+  goScreen('s-processing');
+  setTimeout(function(){
+    var now=new Date();
+    document.getElementById('r-camp').textContent=curCamp;
+    document.getElementById('r-amt').textContent=curAmt;
+    document.getElementById('r-date').textContent=now.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('r-txn').textContent='TXN'+Math.floor(Math.random()*900000000+100000000);
+    document.getElementById('s-msg').textContent='Your sponsorship of '+curAmt+' to '+curCamp+' has been received. Thank you!';
+    goScreen('s-success');
+  }, 2200);
+}
+
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2000);
+}
+
+function saveCampaign() {
+  var title = document.getElementById('nc-title').value.trim();
+  var cat = document.getElementById('nc-cat').value;
+  if (!title || !cat) { showToast('Please fill in title and category'); return; }
+
+  var goal = document.getElementById('nc-goal').value || '50000';
+  var duration = parseInt(document.getElementById('nc-duration').value) || 30;
+  var now = new Date();
+  var startDate = now.toDateString().split(' ').slice(1,4).join(' ');
+  var endDate = new Date(now.getTime() + duration*86400000).toDateString().split(' ').slice(1,4).join(' ');
+
+  var campaign = {
+    cat: cat === 'Arts & Culture' ? 'Arts' : cat,
+    title: title,
+    by: 'Selvam',
+    emoji: '🪴',
+    bg: '#EEFAF0',
+    bar: '#2E8B57',
+    pct: 0,
+    days: duration,
+    raised: '₹0',
+    badge: 'b-draft',
+    badgeTxt: 'Draft',
+    amt: '₹' + parseInt(goal).toLocaleString(),
+    start: startDate,
+    end: endDate,
+    goal: '₹' + parseInt(goal).toLocaleString('en-IN') + (goal >= 100000 ? 'L' : ''),
+    patrons: 0
+  };
+
+  var idx = Object.keys(allCampaigns).length;
+  var datePart = now.toISOString().slice(2,4)+('0'+(now.getMonth()+1)).slice(-2)+('0'+now.getDate()).slice(-2);
+  var timePart = String(idx).padStart(2, '0') + '0000';
+  campaign.campaignId = 'S#' + datePart + '#' + timePart;
+
+  allCampaigns[campaign.campaignId] = campaign;
+  CAMPAIGNS = Object.values(allCampaigns);
+  campaignerCards.push(campaign.campaignId);
+  renderCampaignerDashboard();
+  showToast('Draft saved! Pending admin review.');
+  goScreen('s-campaigner');
+}
+
+function showEditSaved(){
+  showToast('Changes saved successfully!');
+  setTimeout(function(){ goScreen('s-campaigner'); }, 1600);
+}
+
+// ── Admin detail card ──────────────────────────────────────────
+var curAdminCampaignId = null;
+
+function openAdminDetail(type, title, sub, cat, emoji, bg, stat1, stat2, stat3, cid) {
+  var badge = document.getElementById('ad-type-badge');
+  var banner = document.getElementById('ad-banner');
+  var titleEl = document.getElementById('ad-title');
+  var sectionEl = document.getElementById('ad-section');
+  var rowsEl = document.getElementById('ad-rows');
+  var actionsEl = document.getElementById('ad-actions');
+  var logEl = document.getElementById('ad-log');
+
+  curAdminCampaignId = cid || null;
+  titleEl.textContent = title;
+  banner.style.background = bg;
+  banner.textContent = emoji;
+
+  // type-specific badge + content
+  if (type === 'approval') {
+    badge.textContent = '⏳ Pending review';
+    badge.style.cssText = 'font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;background:#FAEEDA;color:#854F0B;';
+    sectionEl.textContent = 'CAMPAIGN APPLICATION';
+    rowsEl.innerHTML =
+      row('Submitted by', sub) +
+      row('Category', cat) +
+      row('Funding goal', stat2) +
+      row('Duration', stat3) +
+      row('Submitted', stat1) +
+      row('Documents', 'Business plan, ID proof') +
+      row('Prior campaigns', 'None');
+    actionsEl.innerHTML =
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#EAF3DE;color:#3B6D11;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'approve\')">✓ Approve</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FAEEDA;color:#854F0B;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'request\')">↩ Request info</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FCEBEB;color:#A32D2D;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'reject\')">✕ Reject</button>';
+    logEl.innerHTML =
+      logEntry('Application submitted', '2 days ago') +
+      logEntry('Auto-checks passed (no duplicates, valid email)', '2 days ago') +
+      logEntry('Assigned to admin queue', '2 days ago');
+
+  } else if (type === 'campaign') {
+    var pct = stat3;
+    badge.textContent = '📣 Live campaign';
+    badge.style.cssText = 'font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;background:#EAF3DE;color:#3B6D11;';
+    sectionEl.textContent = 'CAMPAIGN DETAILS';
+    rowsEl.innerHTML =
+      row('Campaigner', sub) +
+      row('Category', cat) +
+      row('Status', stat1) +
+      row('Raised', stat2) +
+      row('Progress', pct) +
+      row('Patrons', '124 backers') +
+      row('Avg. pledge', '₹2,903') +
+      row('Flagged reports', '0');
+    actionsEl.innerHTML =
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:var(--purple-light);color:var(--purple);font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'analytics\')">📊 Analytics</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FAEEDA;color:#854F0B;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'pause\')">⏸ Pause</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FCEBEB;color:#A32D2D;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'remove\')">✕ Remove</button>';
+    logEl.innerHTML =
+      logEntry('Campaign went live', '45 days ago') +
+      logEntry('Reached 50% funding milestone', '20 days ago') +
+      logEntry('Payout of ₹1,80,000 processed at 50%', '19 days ago') +
+      logEntry('No violations reported', 'All clear');
+
+  } else if (type === 'flagged') {
+    badge.textContent = '⚑ Flagged';
+    badge.style.cssText = 'font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;background:#FCEBEB;color:#A32D2D;';
+    sectionEl.textContent = 'FLAG REPORT';
+    rowsEl.innerHTML =
+      row('Reported by', '3 users') +
+      row('Reason', 'Misleading description') +
+      row('Flagged at', stat1) +
+      row('Currently raised', stat2) +
+      row('Progress', stat3) +
+      row('Campaigner', sub) +
+      row('Prior violations', 'None');
+    actionsEl.innerHTML =
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#EAF3DE;color:#3B6D11;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'clear\')">✓ Clear flag</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FAEEDA;color:#854F0B;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'warn\')">⚠ Warn user</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FCEBEB;color:#A32D2D;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'suspend\')">🚫 Suspend</button>';
+    logEl.innerHTML =
+      logEntry('Report #1 received — "misleading title"', '8h ago') +
+      logEntry('Report #2 received — "no updates posted"', '7h ago') +
+      logEntry('Report #3 received — "duplicate campaign"', '6h ago') +
+      logEntry('Auto-escalated to admin review', '6h ago');
+
+  } else if (type === 'user') {
+    badge.textContent = sub === 'Patron' ? '🤝 Patron' : (sub === 'Campaigner' ? '📣 Campaigner' : '👤 User');
+    badge.style.cssText = 'font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;background:var(--purple-light);color:var(--purple);';
+    sectionEl.textContent = 'USER PROFILE';
+    rowsEl.innerHTML =
+      row('Role', sub) +
+      row('Email', cat) +
+      row('Location & joined', stat1) +
+      row('Activity', stat2) +
+      row('Summary', stat3) +
+      row('Account status', 'Active') +
+      row('Violations', 'None');
+    actionsEl.innerHTML =
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:var(--purple-light);color:var(--purple);font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'message\')">✉ Message</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FAEEDA;color:#854F0B;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'warn\')">⚠ Warn</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FCEBEB;color:#A32D2D;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'ban\')">🚫 Ban</button>';
+    logEl.innerHTML =
+      logEntry('Account created', stat1.split('·')[1] || 'Recently') +
+      logEntry('KYC verification completed', 'Auto-verified') +
+      logEntry('No complaints filed', 'All clear');
+
+  } else if (type === 'payout') {
+    badge.textContent = '💸 Payout';
+    badge.style.cssText = 'font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;background:#EAF3DE;color:#3B6D11;';
+    sectionEl.textContent = 'PAYOUT DETAILS';
+    rowsEl.innerHTML =
+      row('Recipient', title) +
+      row('Campaign', sub) +
+      row('Category', cat) +
+      row('Amount', stat2) +
+      row('Method', stat1.split('·')[1] ? stat1.split('·')[1].trim() : 'NEFT') +
+      row('Type', stat3) +
+      row('Status', stat1.split('·')[0].trim()) +
+      row('Bank A/C', '••••  ••••  4821');
+    actionsEl.innerHTML =
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#EAF3DE;color:#3B6D11;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'approve-payout\')">✓ Approve payout</button>' +
+      '<button style="flex:1;padding:10px 0;border-radius:9px;background:#FCEBEB;color:#A32D2D;font-size:13px;font-weight:600;border:none;cursor:pointer;" onclick="adminAction(\'hold\')">⏸ Put on hold</button>';
+    logEl.innerHTML =
+      logEntry('Campaign reached target — payout triggered', '1 day ago') +
+      logEntry('Beneficiary bank details verified', '1 day ago') +
+      logEntry('Payout queued for approval', '8h ago');
+  }
+
+  goScreen('s-admin-detail');
+}
+
+function row(lbl, val) {
+  return '<div class="detail-row"><span class="detail-lbl">' + lbl + '</span><span class="detail-val">' + val + '</span></div>';
+}
+
+function logEntry(text, time) {
+  return '<div class="log-row"><div class="log-dot"></div><div><div class="log-text">' + text + '</div><div class="log-time">' + time + '</div></div></div>';
+}
+
+function adminAction(action) {
+  var msgs = {
+    approve: 'Campaign approved! Campaigner notified.',
+    reject: 'Campaign rejected.',
+    request: 'Info request sent to campaigner.',
+    analytics: 'Opening analytics…',
+    pause: 'Campaign paused.',
+    remove: 'Campaign removed.',
+    clear: 'Flag cleared.',
+    warn: 'Warning sent to user.',
+    suspend: 'Account suspended.',
+    ban: 'User banned.',
+    message: 'Message sent.',
+    'approve-payout': 'Payout approved & processing!',
+    hold: 'Payout placed on hold.'
+  };
+
+  if (action === 'approve' && curAdminCampaignId) {
+    var c = getCampaignById(curAdminCampaignId);
+    if (c) {
+      c.badgeTxt = 'Active';
+      c.badge = 'b-active';
+    }
+  } else if (action === 'remove' && curAdminCampaignId) {
+    delete allCampaigns[curAdminCampaignId];
+    CAMPAIGNS = Object.values(allCampaigns);
+  }
+
+  showToast(msgs[action] || 'Done!');
+  if (['approve','reject','remove','suspend','ban','approve-payout'].indexOf(action) > -1) {
+    setTimeout(function(){ goScreen('s-admin'); }, 1800);
+  }
+}
+
+var curAdminFilter = 'All';
+
+function renderAdminCampaigns(filter) {
+  var rows = document.getElementById('admin-campaign-rows');
+  if (!rows) return;
+  var q = (document.getElementById('admin-camp-search').value || '').trim().toLowerCase();
+  var list = Object.values(allCampaigns).filter(function(c){
+    if (filter !== 'All' && c.badgeTxt !== filter) return false;
+    if (q && c.title.toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  var html = '';
+  list.forEach(function(c){
+    var isDraft = c.badgeTxt === 'Draft';
+    var isFlagged = c.title.indexOf('Studio') > -1;
+    var type = isDraft ? 'approval' : (isFlagged ? 'flagged' : 'campaign');
+    var statusTxt = isDraft ? 'Pending' : (isFlagged ? 'Flagged' : (c.badgeTxt === 'Active' ? 'Live' : c.badgeTxt));
+    var badgeCls = isDraft ? 'style="background:#FAEEDA;color:#854F0B;"' : (isFlagged ? 'style="background:#FCEBEB;color:#A32D2D;"' : 'class="badge ' + c.badge + '"');
+    html += '<div class="admin-card" onclick="openAdminDetail(\''+type+'\',\''+c.title.replace(/'/g,"\\'")+'\',\''+c.by.replace(/'/g,"\\'")+'\',\''+c.cat+'\',\''+c.emoji+'\',\''+c.bg+'\',\''+(isDraft?'Submitted recently':c.badgeTxt)+'\',\''+c.raised+'\',\''+c.pct+'%\',\''+c.campaignId+'\')">';
+    html += '<div style="font-size:20px;">'+c.emoji+'</div>';
+    html += '<div style="flex:1;min-width:0;"><div class="admin-card-title">'+c.title+'</div><div class="admin-card-sub">'+c.cat+' · '+c.pct+'% · '+c.days+'d left</div>'+(c.pct>0?'<div style="margin-top:5px;" class="prog-wrap"><div class="prog-bar" style="width:'+c.pct+'%;background:'+c.bar+';"></div></div>':'')+'</div>';
+    html += '<span '+badgeCls+'>'+statusTxt+'</span></div>';
+  });
+  if (!list.length) html += '<div style="text-align:center;padding:30px;color:var(--text2);font-size:13px;">No campaigns match this filter</div>';
+  rows.innerHTML = html;
+  var countEl = document.getElementById('admin-camp-count');
+  if (countEl) countEl.textContent = Object.values(allCampaigns).filter(function(c){ return c.badgeTxt !== 'Draft'; }).length + ' live';
+}
+
+function filterAdminCampaigns(filter, el) {
+  curAdminFilter = filter;
+  document.querySelectorAll('#admin-filter-row .admin-filter').forEach(function(s){ s.style.background='var(--bg2)'; s.style.color='var(--text2)'; });
+  el.style.background='var(--purple-light)';
+  el.style.color='var(--purple)';
+  renderAdminCampaigns(filter);
+}
+
+// ── Patron sponsorship detail ──────────────────────────────────
+function openPatronDetail(title, cat, emoji, bg, barColor, pct, daysLeft, amt, reward, status, payType, since) {
+  var banner = document.getElementById('pd-banner');
+  var titleEl = document.getElementById('pd-title');
+  var campRows = document.getElementById('pd-camp-rows');
+  var pledgeRows = document.getElementById('pd-pledge-rows');
+  var rewardWrap = document.getElementById('pd-reward-wrap');
+  var rewardRows = document.getElementById('pd-reward-rows');
+  var actions = document.getElementById('pd-actions');
+
+  titleEl.textContent = title;
+  banner.style.background = bg;
+  banner.textContent = emoji;
+
+  var isDelivered = status === 'Delivered';
+  var isSaved = payType === 'Saved';
+  var statusColor = isDelivered ? '#185FA5' : (status === 'Ending soon' ? '#854F0B' : '#3B6D11');
+  var statusBg = isDelivered ? '#E6F1FB' : (status === 'Ending soon' ? '#FAEEDA' : '#EAF3DE');
+
+  campRows.innerHTML =
+    row('Category', cat) +
+    row('Status', '<span style="background:' + statusBg + ';color:' + statusColor + ';padding:2px 9px;border-radius:20px;font-size:11px;">' + status + '</span>') +
+    row('Progress', pct + '% funded') +
+    row(daysLeft > 0 ? 'Days left' : 'Closed', daysLeft > 0 ? daysLeft + ' days' : 'Campaign ended');
+  document.getElementById('pd-camp-rows').querySelector('.detail-row:nth-child(2) .detail-val').innerHTML =
+    '<span style="background:' + statusBg + ';color:' + statusColor + ';padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;">' + status + '</span>';
+
+  if (isSaved) {
+    pledgeRows.innerHTML =
+      row('Pledge status', 'Saved for later — no payment yet') +
+      row('Intended amount', 'Not set') +
+      row('Saved on', 'Today');
+    rewardWrap.style.display = 'none';
+    actions.innerHTML =
+      '<button class="btn-primary" style="flex:2;" onclick="goScreen(\'s-payment\');showToast(\'Pledge started!\')">💝 Sponsor now</button>' +
+      '<button class="btn-secondary" style="flex:1;" onclick="showToast(\'Removed from saved\');goScreen(\'s-profile\')">Remove</button>';
+  } else {
+    pledgeRows.innerHTML =
+      row('Amount pledged', amt) +
+      row('Payment type', payType) +
+      row('Sponsor since', since) +
+      row('Next charge', payType.indexOf('Monthly') > -1 ? '15 Jul 2025' : '—');
+    rewardWrap.style.display = 'block';
+    rewardRows.innerHTML =
+      row('Tier unlocked', reward) +
+      row('Delivery status', isDelivered ? 'Delivered ✓' : 'In progress');
+    if (isDelivered) {
+      actions.innerHTML =
+        '<button class="btn-secondary" style="flex:1;" onclick="goHistory(\'' + title.replace(/'/g,"\\'") + '\',\'100\',\'Completed\',\'' + bg + '\',\'' + emoji + '\',\'' + amt + '\')">📄 View receipts</button>' +
+        '<button class="btn-secondary" style="flex:1;" onclick="showToast(\'Opening certificate…\')">🏆 Certificate</button>';
+    } else {
+      actions.innerHTML =
+        '<button class="btn-secondary" style="flex:1;" onclick="goHistory(\'' + title.replace(/'/g,"\\'") + '\',\'' + pct + '\',\'' + daysLeft + ' days left\',\'' + bg + '\',\'' + emoji + '\',\'' + amt + '\')">📄 Payment history</button>' +
+        '<button class="btn-danger" style="flex:1;font-size:13px;" onclick="showToast(\'Sponsorship cancelled\');goScreen(\'s-profile\')">✕ Cancel</button>';
+    }
+  }
+
+  goScreen('s-patron-detail');
+}
+
+// ── Campaigner card detail ──────────────────────────────────────
+function openCampaignerDetail(title, status, cat, emoji, bg, barColor, pct, raised, goal, daysLeft, patrons, started) {
+  var banner = document.getElementById('cd-banner');
+  var titleEl = document.getElementById('cd-title');
+  var rows = document.getElementById('cd-rows');
+  var actions = document.getElementById('cd-actions');
+  var badge = document.getElementById('cd-status-badge');
+
+  titleEl.textContent = title;
+  banner.style.background = bg;
+  banner.textContent = emoji;
+  var statusColor = status === 'Ending' ? '#854F0B' : (status === 'Draft' ? '#6B6965' : '#3B6D11');
+  var statusBg = status === 'Ending' ? '#FAEEDA' : (status === 'Draft' ? '#EDECEA' : '#EAF3DE');
+  badge.textContent = status;
+  badge.style.cssText = 'font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;background:' + statusBg + ';color:' + statusColor + ';';
+
+  rows.innerHTML =
+    row('Category', cat) +
+    row('Raised', raised + ' of ' + goal) +
+    row('Progress', pct + '%') +
+    row('Days left', daysLeft) +
+    row('Total patrons', patrons) +
+    row('Started', started) +
+    row('Avg. daily raise', '₹' + Math.round(parseInt(raised.replace(/[^0-9]/g,'')) / 30).toLocaleString('en-IN'));
+
+  actions.innerHTML =
+    '<button class="btn-secondary" style="flex:1;" onclick="goScreen(\'s-edit-campaign\')"><i class="ti ti-edit" style="font-size:13px;"></i> Edit</button>' +
+    '<button class="btn-secondary" style="flex:1;" onclick="goScreen(\'s-analytics\')"><i class="ti ti-chart-bar" style="font-size:13px;"></i> Analytics</button>' +
+    '<button class="btn-primary" style="flex:1;" onclick="showToast(\'Update posted to patrons!\')"><i class="ti ti-send" style="font-size:13px;"></i> Post update</button>';
+
+  goScreen('s-campaigner-detail');
+}
+</script>
+</body>
+</html>
